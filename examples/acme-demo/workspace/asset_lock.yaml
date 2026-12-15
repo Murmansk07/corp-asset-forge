@@ -1,0 +1,25 @@
+lock_schema: asset-lock/v1
+run_id: "RUN-20261215-XINGYUN-01"
+company_id: "xingyun-saas"
+company_name: "星云智数科技有限公司"
+route: "bootstrap-vault"
+delivery_format: "both"
+
+domains_allowed:
+  - "product/specs"
+  - "engineering/architecture"
+  - "engineering/incident"
+  - "delivery/onboarding"
+  - "sales/playbook"
+
+value_gate:
+  min_tier_to_publish: "A"
+  require_verbatim_evidence: true
+
+dlp_hard_rules:
+  use_sanitized_sources: true
+  max_public_level: "L2_INTERNAL"
+  block_unmasked_pii: true
+  forbidden:
+    - "严禁出现真实个人手机号、身份证号、银行卡号、明文私钥或数据库连接串 (policy)"
+    - "报价底价与高管审批折扣红线必须标注为 L3_CONFIDENTIAL (user)"

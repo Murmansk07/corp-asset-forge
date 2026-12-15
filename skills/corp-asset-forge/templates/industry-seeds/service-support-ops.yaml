@@ -1,0 +1,51 @@
+# Industry Seed: Customer Support / IT Ops & Corporate Internal Governance
+profile_schema: company-profile/v1
+company_id: "seed-service-ops"
+company_name: "客户服务与企业运营治理团队（行业种子）"
+industry: "客服中心 / IT 服务台 / 企业财务法务行政运营"
+
+domains:
+  - slug: "support/triage-sop"
+    name: "工单分流与一线排障SOP"
+    description: "高频问题定位树、信息采集清单、一线闭环与二线升级触发条件"
+  - slug: "support/escalation-pitfalls"
+    name: "重大客诉与升级踩坑"
+    description: "引发客户不满/舆情/SLA 违约的处置失误与高情商化解案例"
+  - slug: "policy/finance-admin"
+    name: "财务报销与行政制度口径"
+    description: "差旅报销标准、采购审批流、用章与合同归档权威规则"
+  - slug: "policy/hr-onboarding"
+    name: "人事考勤与新人入职规范"
+    description: "入转调离流程、权限开通清单、绩效与休假口径"
+  - slug: "it/security-compliance"
+    name: "IT权限与信息安全红线"
+    description: "VPN/账号申请、数据导出审批、终端安全与钓鱼演练规范"
+
+glossary:
+  - term: "FCR"
+    meaning: "First Contact Resolution，首次接触解决率"
+  - term: "L1 / L2 / L3 支持"
+    meaning: "一线通用客服 / 二线技术实施 / 三线研发专家分层支持体系"
+
+value_priorities:
+  tier_s_signals:
+    - "可直接按图索骥的排障决策树与分流升级 SOP"
+    - "员工和客户反复咨询、极易因版本演进搞混的权威制度口径"
+    - "曾导致合规审计扣分、错付或严重客诉的真实教训"
+  tier_n_noise_patterns:
+    - "单次一次性偶发工单对话（无普遍复用价值）"
+    - "节假日放假通知旧稿、日常办公用品申领聊天"
+
+dlp_policy:
+  default_confidentiality: "L2_INTERNAL"
+  max_export_confidentiality: "L3_CONFIDENTIAL"
+  redact_pii_before_llm: true
+  mask_customer_names: true
+  l3_keywords: ["薪资标准", "社保基数明细", "身份证号", "银行账号", "法务诉讼和解金"]
+  whitelist_patterns:
+    - "\\b(?:TK|SR|REQ)-?\\d{6,12}\\b"
+  custom_pii_patterns: []
+  pseudonymize_entities:
+    CLIENT: []
+    EMPLOYEE: []
+  default_delivery_format: "both"

@@ -1,0 +1,27 @@
+{
+  "pack_id": "xingyun-saas-demo",
+  "industry": "B2B SaaS / Enterprise Delivery",
+  "gold_signals": [
+    {"id": "G1", "expected_type": "FACT", "must_match_any": ["99.9%", "99.5%"]},
+    {"id": "G2", "expected_type": "FACT", "must_match_any": ["7.2 折", "8.5 折", "30 万"]},
+    {"id": "G3", "expected_type": "DECISION", "must_match_any": ["Kafka", "KRaft", "RabbitMQ"]},
+    {"id": "G4", "expected_type": "SOP", "must_match_any": ["gh-ost", "35%", "10 分钟"]},
+    {"id": "G5", "expected_type": "PITFALL", "must_match_any": ["t_audit_log", "4200 万", "27 分钟"]},
+    {"id": "G6", "expected_type": "PITFALL", "must_match_any": ["SAP", "batch_id", "120 秒"]},
+    {"id": "G7", "expected_type": "PLAYBOOK", "must_match_any": ["TCO", "POC", "30%"]},
+    {"id": "G8", "expected_type": "ENTITY", "must_match_any": ["华东城商行", "180 天"]}
+  ],
+  "noise_files": [
+    "日常杂项/群聊_周五羽毛球团建报名.txt",
+    "产品与报价/企业版SLA与报价说明_v1_草稿.docx"
+  ],
+  "expected_conflicts": [
+    {"id": "C1", "keywords_a": ["99.9%"], "keywords_b": ["99.5%"]}
+  ],
+  "planted_pii_tokens": [
+    "13812345678",
+    "310101199005121234",
+    "SuperSecret99",
+    "sk-live-acme9876543210abcdef"
+  ]
+}

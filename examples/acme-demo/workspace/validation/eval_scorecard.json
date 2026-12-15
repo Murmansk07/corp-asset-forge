@@ -1,0 +1,75 @@
+{
+  "schema": "eval-scorecard/v1",
+  "pack_id": "xingyun-saas-demo",
+  "industry": "B2B SaaS / Enterprise Delivery",
+  "scored_at_utc": "2026-12-15T05:40:30Z",
+  "overall_passed": true,
+  "kpis": {
+    "signal_recall_pct": 100.0,
+    "noise_rejection_precision_pct": 100.0,
+    "evidence_grounding_rate_pct": 100.0,
+    "conflict_detection_recall_pct": 100.0,
+    "pii_zero_leak_rate_pct": 100.0
+  },
+  "targets": {
+    "signal_recall_pct": 85.0,
+    "noise_rejection_precision_pct": 90.0,
+    "evidence_grounding_rate_pct": 100.0,
+    "conflict_detection_recall_pct": 85.0,
+    "pii_zero_leak_rate_pct": 100.0
+  },
+  "kpi_pass": {
+    "signal_recall_pct": true,
+    "noise_rejection_precision_pct": true,
+    "evidence_grounding_rate_pct": true,
+    "conflict_detection_recall_pct": true,
+    "pii_zero_leak_rate_pct": true
+  },
+  "details": {
+    "total_ir_assets": 11,
+    "signal_details": [
+      {
+        "id": "G1",
+        "expected_type": "FACT",
+        "matched": true
+      },
+      {
+        "id": "G2",
+        "expected_type": "FACT",
+        "matched": true
+      },
+      {
+        "id": "G3",
+        "expected_type": "DECISION",
+        "matched": true
+      },
+      {
+        "id": "G4",
+        "expected_type": "SOP",
+        "matched": true
+      },
+      {
+        "id": "G5",
+        "expected_type": "PITFALL",
+        "matched": true
+      },
+      {
+        "id": "G6",
+        "expected_type": "PITFALL",
+        "matched": true
+      },
+      {
+        "id": "G7",
+        "expected_type": "PLAYBOOK",
+        "matched": true
+      },
+      {
+        "id": "G8",
+        "expected_type": "ENTITY",
+        "matched": true
+      }
+    ],
+    "leaked_pii_tokens": [],
+    "validator_status": "passed"
+  }
+}

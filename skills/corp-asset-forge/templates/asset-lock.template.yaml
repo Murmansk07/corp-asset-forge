@@ -1,0 +1,28 @@
+# Execution Lock (schema: asset-lock/v1)
+# Locked after explicit user confirmation in Step 2; read-only during extraction.
+
+lock_schema: asset-lock/v1
+run_id: "RUN-YYYYMMDD-01"
+company_id: "example-corp"
+company_name: "示例科技有限公司"
+route: "bootstrap-vault"
+delivery_format: "both"            # xlsx | markdown | both
+
+domains_allowed:
+  - "product/specs"
+  - "engineering/architecture"
+  - "engineering/incident"
+  - "delivery/onboarding"
+  - "sales/playbook"
+  - "ops/governance"
+
+value_gate:
+  min_tier_to_publish: "A"         # S | A
+  require_verbatim_evidence: true
+
+dlp_hard_rules:
+  use_sanitized_sources: true
+  max_public_level: "L2_INTERNAL"
+  block_unmasked_pii: true
+  forbidden:
+    - "严禁出现真实个人手机号、身份证号、银行卡号、明文私钥或数据库连接串 (policy)"

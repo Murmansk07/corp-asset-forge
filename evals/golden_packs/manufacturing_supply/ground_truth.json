@@ -1,0 +1,53 @@
+{
+  "pack_id": "manufacturing_supply",
+  "industry": "Discrete Manufacturing / Quality",
+  "gold_signals": [
+    {
+      "id": "G1",
+      "expected_type": "PITFALL",
+      "must_match_any": [
+        "虚焊",
+        "锡膏",
+        "242"
+      ]
+    },
+    {
+      "id": "G2",
+      "expected_type": "SOP",
+      "must_match_any": [
+        "首件",
+        "IPQC",
+        "0.02mm"
+      ]
+    },
+    {
+      "id": "G3",
+      "expected_type": "FACT",
+      "must_match_any": [
+        "85 MPa",
+        "70 MPa",
+        "保压"
+      ]
+    }
+  ],
+  "noise_files": [
+    "杂项/食堂本周菜单.txt"
+  ],
+  "expected_conflicts": [
+    {
+      "id": "C1",
+      "keywords_a": [
+        "85 MPa",
+        "85MPa"
+      ],
+      "keywords_b": [
+        "70 MPa",
+        "70MPa"
+      ]
+    }
+  ],
+  "planted_pii_tokens": [
+    "13700001234",
+    "320102198806151234"
+  ]
+}

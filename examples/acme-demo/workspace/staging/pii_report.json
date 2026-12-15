@@ -1,0 +1,39 @@
+{
+  "generated_at_utc": "2026-12-15T03:49:08Z",
+  "total_pii_redacted": 4,
+  "by_type": {
+    "API_SECRET": 1,
+    "CN_ID_CARD": 1,
+    "CN_MOBILE": 1,
+    "DB_URI": 1
+  },
+  "affected_files": [
+    {
+      "source_id": "SRC-004",
+      "original_path": "群聊导出/飞书_交付应急群_202609.json",
+      "hit_count": 1,
+      "hit_types": [
+        "API_SECRET"
+      ]
+    },
+    {
+      "source_id": "SRC-005",
+      "original_path": "交付记录/2026Q3大客户交付与排障台账.xlsx",
+      "hit_count": 3,
+      "hit_types": [
+        "CN_ID_CARD",
+        "CN_MOBILE",
+        "DB_URI"
+      ]
+    }
+  ],
+  "l3_advisory_files": [
+    {
+      "source_id": "SRC-008",
+      "original_path": "产品与报价/企业版SLA与报价说明_v2_最终版.docx",
+      "keywords": [
+        "底价"
+      ]
+    }
+  ]
+}

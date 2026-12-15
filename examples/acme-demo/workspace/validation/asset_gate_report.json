@@ -1,0 +1,36 @@
+{
+  "schema": "asset-gate-report/v1",
+  "stage": "final",
+  "status": "passed",
+  "generated_at_utc": "2026-12-15T05:40:30Z",
+  "metrics": {
+    "total_ir_assets": 11,
+    "total_evidence_items": 13,
+    "grounded_evidence_items": 13,
+    "evidence_grounding_rate_pct": 100.0,
+    "cited_sources_count": 7,
+    "discarded_sources_count": 2,
+    "unaccounted_sources_count": 0,
+    "blocking_errors": 0,
+    "warnings": 0
+  },
+  "lock_sha256": "a4c008d39b1d589c64af62ac004d211bf0f6e432b7d3c11a1f6ddf2c708ae794",
+  "human_approval_sha256": null,
+  "human_resolutions_sha256": null,
+  "discard_ledger_sha256": "dbeacd0a6490503c5e730ea413d3902b9ffdda359b3b0e6ac20840a5d08580bb",
+  "ir_fingerprints": {
+    "DECISION-2026-0001.md": "506bab22e4b01245d5001b603eb9d4831aa557ea857187be9c4dc2d7d1e31988",
+    "ENTITY-2026-0001.md": "030141ab2ff90204f8472e7e16408d7148ec517c58c96e23410a7eeadd486510",
+    "ENTITY-2026-0002.md": "c5ed44b0d17d661e0590dcb5ba8db81f283599d42e16d1f18870826f2af8ee70",
+    "FACT-2026-0001.md": "51a5eacc3a5aee25d7d1e5fab15b29871708a96667fbb4b81e41c82f77a872a8",
+    "FACT-2026-0002.md": "8cf15680c4767e0b52795ce7328b36b4fc53b4b34cad315c8363fc1cd5293b07",
+    "FACT-2026-0003.md": "8edd73d983e9d97ba720eaeefe60198cbf1689b94a02096a2a77b5ab32b58163",
+    "FACT-2026-0004.md": "d97973bb3cf23985acd3c801cbb895016c8c943c4484d61eddfd728739f3fbee",
+    "PITFALL-2026-0001.md": "cd4813fd83f03364082277f2799dc57070dcc29501f49101b52b2a66be2087a4",
+    "PITFALL-2026-0002.md": "7fb573881733037e31d49c41df31045f372b345377267db49dea93cb7924e4d0",
+    "PLAYBOOK-2026-0001.md": "a4e68584d53807dff679933512895128d22372f8d0fd1a416d31c348a8b8dc39",
+    "SOP-2026-0001.md": "4fc89bf67b6d635f0d276bdae108ca1293231dda8fd00f671a48f5d6f4bb42b9"
+  },
+  "blocking_issues": [],
+  "warnings": []
+}

@@ -1,0 +1,54 @@
+# Industry Seed: B2B Enterprise Sales / Solutions & Consulting
+profile_schema: company-profile/v1
+company_id: "seed-b2b-sales"
+company_name: "B2B大客销售与专业咨询企业（行业种子）"
+industry: "B2B 解决方案销售 / 管理与技术咨询 / 项目招投标"
+
+domains:
+  - slug: "sales/objection-playbook"
+    name: "异议应对与谈判打法"
+    description: "价格施压、竞品对比、采购压价、决策链突破的实战策略"
+  - slug: "bidding/proposal-standards"
+    name: "招投标规范与废标雷区"
+    description: "标书硬性资质核对清单、控标点拆解与历史废标踩坑"
+  - slug: "cases/win-loss-review"
+    name: "赢单标杆与丢单复盘"
+    description: "关键转折点、客户真实采购动因、丢单致命失误拆解"
+  - slug: "commercial/pricing-legal"
+    name: "商务报价与合同法务红线"
+    description: "折扣审批权限、账期/违约金底线、知识产权与验收条款陷阱"
+  - slug: "accounts/key-profiles"
+    name: "重点行业与大客档案"
+    description: "目标行业采购周期、合规门槛、典型技术约束与标杆案例"
+
+glossary:
+  - term: "控标点"
+    meaning: "招标文件中能有效区分我方优势与竞品短板的关键技术/资质指标"
+  - term: "TCO"
+    meaning: "Total Cost of Ownership，客户全生命周期总拥有成本"
+  - term: "MEDDIC"
+    meaning: "大客商机资格评估方法论（指标/经济决策人/决策标准/流程/痛点/内线）"
+
+value_priorities:
+  tier_s_signals:
+    - "经过成交验证的异议应对话术与谈判权衡启发式"
+    - "导致废标、坏账、验收扯皮或丢单的真实商务/法务踩坑"
+    - "明确的折扣权限、付款账期与违约赔付红线口径"
+    - "带可复用决策规律的行业大客画像与竞品短板证据"
+  tier_n_noise_patterns:
+    - "无实质推进信息的周报流水（如“持续跟进中、下周再约”）"
+    - "纯行程报备、群内恭喜签单表情刷屏"
+
+dlp_policy:
+  default_confidentiality: "L2_INTERNAL"
+  max_export_confidentiality: "L3_CONFIDENTIAL"
+  redact_pii_before_llm: true
+  mask_customer_names: true
+  l3_keywords: ["报价底价", "渠道返佣", "成本测算", "投标底标", "个人回扣", "违约赔付上限"]
+  whitelist_patterns:
+    - "\\b(?:OPP|BID|CTR)-20\\d{2}-\\d{3,6}\\b"
+  custom_pii_patterns: []
+  pseudonymize_entities:
+    CLIENT: []
+    COMPETITOR: []
+  default_delivery_format: "both"

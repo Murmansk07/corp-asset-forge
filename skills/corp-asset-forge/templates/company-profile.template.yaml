@@ -1,0 +1,64 @@
+# Company Profile Template (schema: company-profile/v1)
+# Swap this file to adapt corp-asset-forge to any company without touching core workflows.
+
+profile_schema: company-profile/v1
+company_id: "example-corp"
+company_name: "示例科技有限公司"
+industry: "B2B SaaS / 企业服务"
+
+domains:
+  - slug: "product/specs"
+    name: "产品规格与定价口径"
+    description: "产品能力边界、SLA、版本差异与对外报价规则"
+  - slug: "engineering/architecture"
+    name: "技术架构与决策"
+    description: "核心系统架构选型、ADR 决策及技术债权衡"
+  - slug: "engineering/incident"
+    name: "故障复盘与排障经验"
+    description: "线上事故根因、止血方案、性能瓶颈与防复发检查"
+  - slug: "delivery/onboarding"
+    name: "客户交付与实施SOP"
+    description: "私有化/项目制实施流程、验收清单与高频交付踩坑"
+  - slug: "sales/playbook"
+    name: "销售策略与大客打法"
+    description: "异议处理、竞品对比、丢单复盘与商务审批规则"
+  - slug: "ops/governance"
+    name: "内部制度与运营规范"
+    description: "报销、合规、数据口径与跨部门协作流程"
+
+glossary:
+  - term: "SLA"
+    meaning: "服务等级协议（可用性承诺指标）"
+  - term: "大客"
+    meaning: "年合同额 >= 50 万人民币的企业级客户"
+
+value_priorities:
+  tier_s_signals:
+    - "带明确原因与备选方案的正式决策"
+    - "造成过业务损失或工时浪费的真实踩坑复盘"
+    - "可被新人直接照做的标准操作流程与检查清单"
+    - "跨部门易混淆的权威指标/报价/SLA 口径"
+  tier_n_noise_patterns:
+    - "纯寒暄、团建报名、打卡提醒、自动机器人心跳通知"
+    - "无结论的头脑风暴发散记录"
+    - "已被后续终版完全替代且无独特背景说明的早期草稿"
+
+dlp_policy:
+  default_confidentiality: "L2_INTERNAL"
+  max_export_confidentiality: "L3_CONFIDENTIAL"
+  redact_pii_before_llm: true
+  mask_customer_names: false        # 设为 true 时启用可逆假名化（映射表隔离存于 .secrets/entity_vault_map.json）
+  l3_keywords: ["底价", "薪资", "股权", "毛利率", "核心源码密钥"]
+  whitelist_patterns:
+    # 豁免易与手机号混淆的企业内部编号格式，防止误杀
+    - "\\bORD-\\d{11}\\b"
+  custom_pii_patterns:
+    # 可按公司业务追加专属敏感密钥或合同密文规则
+    - name: "INTERNAL_TOKEN"
+      regex: "\\bCORP-SEC-[A-Za-z0-9]{12,}\\b"
+      replacement: "[INTERNAL_TOKEN_REDACTED]"
+  pseudonymize_entities:
+    # 启用 mask_customer_names 或 --pseudonymize 时自动映射为 [CLIENT_01] / [PROJECT_01]
+    CLIENT: []
+    PROJECT: []
+  default_delivery_format: "both"   # xlsx | markdown | both

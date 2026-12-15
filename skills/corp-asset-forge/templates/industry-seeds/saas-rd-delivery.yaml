@@ -1,0 +1,59 @@
+# Industry Seed: B2B SaaS / Software R&D & Enterprise Delivery
+profile_schema: company-profile/v1
+company_id: "seed-saas-rd"
+company_name: "B2B SaaS 与软件交付企业（行业种子）"
+industry: "B2B SaaS / 软件研发与企业级交付"
+
+domains:
+  - slug: "product/specs"
+    name: "产品规格与定价SLA"
+    description: "版本能力矩阵、SLA 可用性承诺、阶梯报价与商务审批口径"
+  - slug: "engineering/architecture"
+    name: "技术架构与ADR决策"
+    description: "中间件选型、数据库设计、安全架构及否决备选理由"
+  - slug: "engineering/incident"
+    name: "线上故障与性能复盘"
+    description: "P0/P1 事故根因、慢查询/锁表/OOM 排障及防复发红线"
+  - slug: "delivery/onboarding"
+    name: "私有化部署与客户交付"
+    description: "环境巡检、升级上线 SOP、信创离线约束与第三方系统集成踩坑"
+  - slug: "sales/playbook"
+    name: "售前方案与异议应对"
+    description: "POC 推进策略、竞品对比、价格异议处理与丢单复盘"
+
+glossary:
+  - term: "ADR"
+    meaning: "Architecture Decision Record，正式技术架构决策记录"
+  - term: "信创离线"
+    meaning: "基于国产 OS/数据库且禁止任何外网回传的私有化部署环境"
+  - term: "P0 事故"
+    meaning: "核心登录/交易/写入链路不可用超过 5 分钟的最高优先级故障"
+
+value_priorities:
+  tier_s_signals:
+    - "带量化阈值和否决备选的技术/产品正式决策"
+    - "造成过服务中断、延期或返工的真实故障与交付复盘"
+    - "包含前置校验与回滚步骤的上线/变更 SOP"
+    - "跨部门容易口径打架的 SLA、报价与交付周期定义"
+  tier_n_noise_patterns:
+    - "每日站会例行打卡、无结论的纯需求吐槽、团建/行政通知"
+    - "未合并的临时 PR 流水日志、自动化 CI 心跳通知"
+    - "已被后续终版完全替代且无独特背景的早期草稿"
+
+dlp_policy:
+  default_confidentiality: "L2_INTERNAL"
+  max_export_confidentiality: "L3_CONFIDENTIAL"
+  redact_pii_before_llm: true
+  mask_customer_names: false
+  l3_keywords: ["底价", "毛利率", "零日漏洞", "核心密钥", "薪资", "股权"]
+  whitelist_patterns:
+    - "\\bINC-20\\d{6}-\\d{2,4}\\b"
+    - "\\bJIRA-\\d{4,10}\\b"
+  custom_pii_patterns:
+    - name: "PRIVATE_KEY_HEADER"
+      regex: "-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"
+      replacement: "[PRIVATE_KEY_REDACTED]"
+  pseudonymize_entities:
+    CLIENT: []
+    PROJECT: []
+  default_delivery_format: "both"

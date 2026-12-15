@@ -1,0 +1,14 @@
+# Tests and build archive (excluded per request)
+tests/
+corp-asset-forge.zip
+
+# Python cache & artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# OS / Editor
+.DS_Store
+Thumbs.db

@@ -1,0 +1,36 @@
+{
+  "schema": "prompt-audit-manifest/v1",
+  "file_budgets": {
+    "SKILL.md": 1600,
+    "workflows/routing.md": 800,
+    "workflows/bootstrap-vault.md": 2000,
+    "workflows/incremental-ingest.md": 1000,
+    "workflows/onboard-company.md": 800,
+    "workflows/audit-and-evolve.md": 900,
+    "workflows/stages/parse-multimodal.md": 700,
+    "workflows/profiles/fast-explore.md": 800,
+    "workflows/governance/failure-recovery.md": 900,
+    "references/strategist-core.md": 900,
+    "references/extractor-core.md": 1400,
+    "references/reconciler-core.md": 900,
+    "references/asset-ir-contract.md": 900
+  },
+  "load_sets": {
+    "startup_routing": {
+      "files": ["SKILL.md", "workflows/routing.md"],
+      "max_tokens": 2500
+    },
+    "bootstrap_planning": {
+      "files": ["SKILL.md", "workflows/routing.md", "workflows/bootstrap-vault.md", "references/strategist-core.md"],
+      "max_tokens": 5000
+    },
+    "bootstrap_extraction": {
+      "files": ["references/extractor-core.md", "references/asset-ir-contract.md"],
+      "max_tokens": 2500
+    },
+    "bootstrap_reconcile": {
+      "files": ["references/reconciler-core.md", "references/asset-ir-contract.md"],
+      "max_tokens": 2000
+    }
+  }
+}

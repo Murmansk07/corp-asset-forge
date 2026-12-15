@@ -1,0 +1,54 @@
+# Industry Seed: Manufacturing / Hardware R&D & Supply Chain Quality
+profile_schema: company-profile/v1
+company_id: "seed-manufacturing"
+company_name: "制造业与供应链企业（行业种子）"
+industry: "离散制造 / 工业硬件研发与供应链品控"
+
+domains:
+  - slug: "process/parameters"
+    name: "工艺参数与作业标准"
+    description: "产线关键工艺窗口、温湿度/公差基线、首件检验与换型 SOP"
+  - slug: "quality/failure-analysis"
+    name: "良率异常与8D质量复盘"
+    description: "批量不良根因定位（人机料法环）、8D 整改闭环与防呆防错措施"
+  - slug: "supply/vendor-management"
+    name: "供应商评估与来料管控"
+    description: "IQC 检验红线、替代料认证规则、交期延误与批次混料教训"
+  - slug: "it/erp-mes-integration"
+    name: "ERP/MES信息化与设备运维"
+    description: "BOM 同步规范、结账锁表窗口、产线停机应急与备件预警"
+  - slug: "safety/ehs-compliance"
+    name: "安全生产与合规红线"
+    description: "危化品/特种设备操作禁忌、环保与 ISO 审核高频不符合项"
+
+glossary:
+  - term: "8D 报告"
+    meaning: "Eight Disciplines，制造业标准八步质量问题根因分析与预防复盘方法"
+  - term: "BOM"
+    meaning: "Bill of Materials，产品物料清单及层级装配关系"
+  - term: "IQC / FQC"
+    meaning: "来料质量检验 / 成品出货质量检验"
+
+value_priorities:
+  tier_s_signals:
+    - "带精确公差、温度、压力、良率阈值的工艺参数与检验基线"
+    - "经 8D 验证的真实批量不良根因与物理防呆方案"
+    - "涉及人身安全、停线损失或客户退货索赔的红线教训"
+    - "跨厂区/跨班组可复用的标准作业 SOP 与替代料切换规则"
+  tier_n_noise_patterns:
+    - "每日交接班正常无异常打卡记录、常规巡检全绿表单"
+    - "食堂/班车通知、无根因结论的口头抱怨"
+
+dlp_policy:
+  default_confidentiality: "L2_INTERNAL"
+  max_export_confidentiality: "L3_CONFIDENTIAL"
+  redact_pii_before_llm: true
+  mask_customer_names: false
+  l3_keywords: ["核心配方", "BOM成本底价", "核价单", "独家模具参数", "专利未公开"]
+  whitelist_patterns:
+    - "\\b(?:LOT|WO|BOM|SN)-?[A-Z0-9]{8,16}\\b"
+  custom_pii_patterns: []
+  pseudonymize_entities:
+    SUPPLIER: []
+    CLIENT: []
+  default_delivery_format: "xlsx"

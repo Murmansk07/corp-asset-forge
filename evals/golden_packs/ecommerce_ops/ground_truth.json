@@ -1,0 +1,55 @@
+{
+  "pack_id": "ecommerce_ops",
+  "industry": "E-Commerce / Cross-Border Ops",
+  "gold_signals": [
+    {
+      "id": "G1",
+      "expected_type": "PITFALL",
+      "must_match_any": [
+        "超卖",
+        "赠品",
+        "72 小时",
+        "72小时"
+      ]
+    },
+    {
+      "id": "G2",
+      "expected_type": "PLAYBOOK",
+      "must_match_any": [
+        "1.8%",
+        "3000 元",
+        "3000元",
+        "停投"
+      ]
+    },
+    {
+      "id": "G3",
+      "expected_type": "FACT",
+      "must_match_any": [
+        "45 天",
+        "30 天",
+        "安全库存"
+      ]
+    }
+  ],
+  "noise_files": [
+    "杂项/仓库快递代收闲聊.txt"
+  ],
+  "expected_conflicts": [
+    {
+      "id": "C1",
+      "keywords_a": [
+        "45 天",
+        "45天"
+      ],
+      "keywords_b": [
+        "30 天",
+        "30天"
+      ]
+    }
+  ],
+  "planted_pii_tokens": [
+    "13912345678",
+    "sk-shop-abcdef1234567890"
+  ]
+}

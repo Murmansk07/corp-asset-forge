@@ -1,0 +1,142 @@
+{
+  "schema": "batch-plan/v1",
+  "generated_at_utc": "2026-12-15T04:14:48Z",
+  "max_batch_tokens": 15000,
+  "max_batch_files": 8,
+  "total_batches": 5,
+  "new_batches_created": 5,
+  "batches": [
+    {
+      "batch_id": "BATCH-01",
+      "batch_order": 1,
+      "topic_label": "early-gate-representative",
+      "is_early_gate": 1,
+      "est_tokens": 1848,
+      "file_count": 5,
+      "status": "pending",
+      "updated_at_utc": "2026-12-15T04:14:48Z",
+      "sources": [
+        {
+          "source_id": "SRC-001",
+          "relative_path": "交付记录/私有化上线标准SOP.md",
+          "sanitized_path": "sanitized/SRC-001_私有化上线标准SOP.md",
+          "est_tokens": 346,
+          "version_role": "standalone",
+          "status": "pending"
+        },
+        {
+          "source_id": "SRC-004",
+          "relative_path": "群聊导出/飞书_交付应急群_202609.json",
+          "sanitized_path": "sanitized/SRC-004_飞书_交付应急群_202609.md",
+          "est_tokens": 506,
+          "version_role": "standalone",
+          "status": "pending"
+        },
+        {
+          "source_id": "SRC-006",
+          "relative_path": "技术评审/2026架构决策评审_消息队列选型.pptx",
+          "sanitized_path": "sanitized/SRC-006_2026架构决策评审_消息队列选型.md",
+          "est_tokens": 409,
+          "version_role": "standalone",
+          "status": "pending"
+        },
+        {
+          "source_id": "SRC-008",
+          "relative_path": "产品与报价/企业版SLA与报价说明_v2_最终版.docx",
+          "sanitized_path": "sanitized/SRC-008_企业版SLA与报价说明_v2_最终版.md",
+          "est_tokens": 250,
+          "version_role": "latest",
+          "status": "pending"
+        },
+        {
+          "source_id": "SRC-009",
+          "relative_path": "技术评审/生产故障复盘_20260819_审计表锁表事故.pdf",
+          "sanitized_path": "sanitized/SRC-009_生产故障复盘_20260819_审计表锁表事故.md",
+          "est_tokens": 337,
+          "version_role": "standalone",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "batch_id": "BATCH-02",
+      "batch_order": 2,
+      "topic_label": "交付记录",
+      "is_early_gate": 0,
+      "est_tokens": 538,
+      "file_count": 1,
+      "status": "pending",
+      "updated_at_utc": "2026-12-15T04:14:48Z",
+      "sources": [
+        {
+          "source_id": "SRC-005",
+          "relative_path": "交付记录/2026Q3大客户交付与排障台账.xlsx",
+          "sanitized_path": "sanitized/SRC-005_2026Q3大客户交付与排障台账.md",
+          "est_tokens": 538,
+          "version_role": "standalone",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "batch_id": "BATCH-03",
+      "batch_order": 3,
+      "topic_label": "产品与报价",
+      "is_early_gate": 0,
+      "est_tokens": 104,
+      "file_count": 1,
+      "status": "pending",
+      "updated_at_utc": "2026-12-15T04:14:48Z",
+      "sources": [
+        {
+          "source_id": "SRC-007",
+          "relative_path": "产品与报价/企业版SLA与报价说明_v1_草稿.docx",
+          "sanitized_path": "sanitized/SRC-007_企业版SLA与报价说明_v1_草稿.md",
+          "est_tokens": 104,
+          "version_role": "superseded_draft",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "batch_id": "BATCH-04",
+      "batch_order": 4,
+      "topic_label": "日常杂项",
+      "is_early_gate": 0,
+      "est_tokens": 168,
+      "file_count": 1,
+      "status": "pending",
+      "updated_at_utc": "2026-12-15T04:14:48Z",
+      "sources": [
+        {
+          "source_id": "SRC-002",
+          "relative_path": "日常杂项/群聊_周五羽毛球团建报名.txt",
+          "sanitized_path": "sanitized/SRC-002_群聊_周五羽毛球团建报名.md",
+          "est_tokens": 168,
+          "version_role": "standalone",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "batch_id": "BATCH-05",
+      "batch_order": 5,
+      "topic_label": "销售打法",
+      "is_early_gate": 0,
+      "est_tokens": 238,
+      "file_count": 1,
+      "status": "pending",
+      "updated_at_utc": "2026-12-15T04:14:48Z",
+      "sources": [
+        {
+          "source_id": "SRC-003",
+          "relative_path": "销售打法/大客户异议应对Playbook.md",
+          "sanitized_path": "sanitized/SRC-003_大客户异议应对Playbook.md",
+          "est_tokens": 238,
+          "version_role": "standalone",
+          "status": "pending"
+        }
+      ]
+    }
+  ]
+}

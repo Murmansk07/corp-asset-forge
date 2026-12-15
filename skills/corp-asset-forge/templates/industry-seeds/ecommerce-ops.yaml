@@ -1,0 +1,57 @@
+# Industry Seed: E-Commerce / Cross-Border DTC & Operations
+profile_schema: company-profile/v1
+company_id: "seed-ecommerce-ops"
+company_name: "电商与跨境运营企业（行业种子）"
+industry: "电商 / 跨境独立站 / 消费品牌运营"
+
+domains:
+  - slug: "merchandising/selection"
+    name: "选品测款与商品规划"
+    description: "类目切入标准、测款转化阈值、爆品生命周期与淘汰口径"
+  - slug: "growth/ads-and-traffic"
+    name: "投流投放与转化打法"
+    description: "素材起量经验、ROI/ROAS 止损线、平台算法变动与人群定向策略"
+  - slug: "campaign/postmortem"
+    name: "大促活动与节点复盘"
+    description: "618/双11/黑五备货、满减机制踩坑、爆仓与页面崩溃复盘"
+  - slug: "supply/fulfillment"
+    name: "供应链仓储与履约"
+    description: "头程物流时效、海外仓补货安全库存、退换货与清关雷区"
+  - slug: "service/after-sales"
+    name: "客服话术与客诉处置"
+    description: "差评挽回策略、平台违规申诉 SOP、羊毛党风控规则"
+
+glossary:
+  - term: "ROAS"
+    meaning: "广告支出回报率（广告带来 GMV / 广告花费）"
+  - term: "安全库存天数"
+    meaning: "触发补货下单的最低可售库存覆盖天数"
+  - term: "动销率"
+    meaning: "统计周期内产生真实成交的 SKU 数 / 在售总 SKU 数"
+
+value_priorities:
+  tier_s_signals:
+    - "带真实转化率/ROAS/退货率数据的测款与投放经验"
+    - "触发平台扣分、封店、清关扣货或大促超卖的真实踩坑复盘"
+    - "可复用的大促排期检查清单与申诉/风控 SOP"
+    - "各渠道财务结算、毛利核算与扣点权威口径"
+  tier_n_noise_patterns:
+    - "纯每日 GMV 播报截图文字、无归因分析的日报流水"
+    - "群内零散催发货/查单号消息、团建及快递代收闲聊"
+
+dlp_policy:
+  default_confidentiality: "L2_INTERNAL"
+  max_export_confidentiality: "L3_CONFIDENTIAL"
+  redact_pii_before_llm: true
+  mask_customer_names: true
+  l3_keywords: ["拿货底价", "出厂价", "净利润", "核心供应商返点", "店铺主账号密码"]
+  whitelist_patterns:
+    - "\\b(?:ORD|SKU|PO)-?\\d{8,14}\\b"
+  custom_pii_patterns:
+    - name: "SHOP_COOKIE_TOKEN"
+      regex: "(?i)(?:sessionid|cookie|access_token)\\s*[:=]\\s*[A-Za-z0-9_\\-\\.]{16,}"
+      replacement: "[SHOP_TOKEN_REDACTED]"
+  pseudonymize_entities:
+    SUPPLIER: []
+    INFLUENCER: []
+  default_delivery_format: "xlsx"

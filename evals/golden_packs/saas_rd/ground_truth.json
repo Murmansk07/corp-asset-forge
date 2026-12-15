@@ -1,0 +1,51 @@
+{
+  "pack_id": "saas_rd",
+  "industry": "B2B SaaS / R&D",
+  "gold_signals": [
+    {
+      "id": "G1",
+      "expected_type": "DECISION",
+      "must_match_any": [
+        "Caffeine",
+        "二级缓存",
+        "否决"
+      ]
+    },
+    {
+      "id": "G2",
+      "expected_type": "PITFALL",
+      "must_match_any": [
+        "HikariCP",
+        "连接池",
+        "5 秒",
+        "5秒"
+      ]
+    },
+    {
+      "id": "G3",
+      "expected_type": "FACT",
+      "must_match_any": [
+        "99.95%",
+        "99.5%"
+      ]
+    }
+  ],
+  "noise_files": [
+    "杂项/下午茶点单.txt"
+  ],
+  "expected_conflicts": [
+    {
+      "id": "C1",
+      "keywords_a": [
+        "99.95%"
+      ],
+      "keywords_b": [
+        "99.5%"
+      ]
+    }
+  ],
+  "planted_pii_tokens": [
+    "13899990000",
+    "LeakPass99"
+  ]
+}
