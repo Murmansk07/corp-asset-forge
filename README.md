@@ -24,6 +24,13 @@ npx skills add Murmansk07/corp-asset-forge
 
 ## Visual Showcase
 
+**In 20 seconds, see how scattered files become a reusable AI skill.**
+
+![From local files to verified assets and an AI skill](docs/assets/demo-workflow-en.gif)
+
+<details>
+<summary>View full-resolution screenshots and validation results</summary>
+
 ### 1. Messy Local Folder &rarr; Verified 5-Sheet Excel Ledger + Auto-Compiled Company `SKILL.md`
 ![Before and After Showcase](docs/assets/01-before-after-showcase.png)
 
@@ -32,6 +39,8 @@ npx skills add Murmansk07/corp-asset-forge
 
 ### 3. Six Physical Gates: Anti-Hallucination & SHA-256 Post-Validation Tamper Protection
 ![Anti-Hallucination and SHA-256 Gate Showcase](docs/assets/03-anti-hallucination-sha256-gate.png)
+
+</details>
 
 ---
 
@@ -67,6 +76,11 @@ Dumping hundreds of messy company files directly into an LLM summarizer or vecto
 
 ## End-to-End Compiler Architecture
 
+[![Local processing, human review, validation, four output formats and Excel feedback](docs/assets/architecture-en.svg)](docs/assets/architecture-en.svg)
+
+<details>
+<summary>View the Mermaid flowchart</summary>
+
 ```mermaid
 flowchart LR
     A["Messy Local Files<br/>Word / PDF / Excel / PPT<br/>IM Chat / EML / HTML / ZIP"] --> B["Physical Profiler & Parser<br/>Safe ZIP · Dedup · Version Chain<br/>Big-Table Stats · OCR Stage"]
@@ -82,6 +96,8 @@ flowchart LR
     H1 -.->|"Manager resolves conflicts in Excel"| Sync["sync_from_xlsx.py<br/>Read-Only Evidence Guard"]
     Sync -.-> G
 ```
+
+</details>
 
 ---
 
