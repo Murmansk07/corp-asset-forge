@@ -23,7 +23,14 @@ npx skills add Murmansk07/corp-asset-forge
 
 ---
 
-## 效果一览（实拍与真实门禁输出）
+## 效果一览
+
+**20 秒看懂如何将杂乱企业资料变成可复用的 AI 技能**
+
+![Corp Asset Forge 全流程动态演示](docs/assets/demo-workflow.gif)
+
+<details>
+<summary>查看高清截图与真实门禁输出</summary>
 
 ### 1. 杂乱文件夹 &rarr; 5-Sheet 企业 Excel 资产台账 + 自动编译公司专属 `SKILL.md`
 ![前后效果对比展示](docs/assets/01-before-after-showcase.png)
@@ -33,6 +40,8 @@ npx skills add Murmansk07/corp-asset-forge
 
 ### 3. 六道物理门禁实测：防幻觉拦截 + 改 1 个字节即拒编译（SHA-256 指纹验签）
 ![防幻觉与 SHA-256 门禁实测输出](docs/assets/03-anti-hallucination-sha256-gate.png)
+
+</details>
 
 ---
 
