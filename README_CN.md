@@ -80,6 +80,11 @@ npx skills add Murmansk07/corp-asset-forge
 
 ## 端到端工业级架构
 
+[![本地资料经预处理、隐私确认、分批与人工审核后形成资产，通过校验后输出 Excel、Markdown、RAG 和业务技能，Excel 修订回流复检](docs/assets/architecture-cn.svg)](docs/assets/architecture-cn.svg)
+
+<details>
+<summary>展开查看 Mermaid 流程图</summary>
+
 ```mermaid
 flowchart LR
     A["多源本地杂乱数据<br/>Word / PDF / Excel / PPT<br/>微信飞书聊天 / EML / HTML / ZIP"] --> B["物理预处理引擎<br/>安全解压 · 去重 · 版本链<br/>大表统计画像 · OCR渲染"]
@@ -95,6 +100,8 @@ flowchart LR
     H1 -.->|"业务方填裁决/修订回流"| Sync["sync_from_xlsx.py<br/>只读证据保护 Diff"]
     Sync -.-> G
 ```
+
+</details>
 
 ---
 
