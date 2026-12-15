@@ -1,0 +1,22 @@
+# Enforce LF line endings across Windows/macOS/Linux so SHA-256 Asset IR fingerprints stay identical everywhere
+* text=auto eol=lf
+*.md text eol=lf
+*.py text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.json text eol=lf
+*.jsonl text eol=lf
+*.txt text eol=lf
+*.csv text eol=lf
+*.tsv text eol=lf
+*.html text eol=lf
+*.eml text eol=lf
+
+# Binary office, media, and archive assets
+*.xlsx binary
+*.docx binary
+*.pptx binary
+*.pdf binary
+*.png binary
+*.jpg binary
+*.zip binary
