@@ -20,9 +20,14 @@ value_gate:
   min_tier_to_publish: "A"         # S | A
   require_verbatim_evidence: true
 
+model_policy:
+  extraction_model: "host_default" # 经用户确认：host_default | flagship | fast_batch_flagship_audit | <自定义模型名>
+  ocr_engine: "none"               # 经用户确认：none | host_vision | local_ocr | <自定义视觉模型>
+
 dlp_hard_rules:
+  dlp_mode: "redact"               # redact(自动脱敏) | preserve(不脱敏，完整保留工作节点原文，仅审计) | off(关闭扫描)
   use_sanitized_sources: true
   max_public_level: "L2_INTERNAL"
-  block_unmasked_pii: true
+  block_unmasked_pii: true         # 设为 false 时终检不拦截未脱敏字段（适合内部全节点留痕）
   forbidden:
     - "严禁出现真实个人手机号、身份证号、银行卡号、明文私钥或数据库连接串 (policy)"

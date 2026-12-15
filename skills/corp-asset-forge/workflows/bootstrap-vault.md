@@ -11,27 +11,28 @@ Run all three scripts via `${SKILL_DIR}/scripts/` against `<raw_inbox>` and `<wo
 ```bash
 python "${SKILL_DIR}/scripts/intake_profiler.py" --input "<raw_inbox>" --workspace "<workspace>"
 python "${SKILL_DIR}/scripts/normalize_sources.py" --workspace "<workspace>"
-python "${SKILL_DIR}/scripts/pii_scanner.py" --workspace "<workspace>"
+python "${SKILL_DIR}/scripts/pii_scanner.py" --workspace "<workspace>" --dlp-mode preserve
 python "${SKILL_DIR}/scripts/batch_planner.py" --workspace "<workspace>" --plan
 ```
 
-Verify stdout summaries:
-- Total raw files, exact duplicates dropped (`SHA-256`), version chains grouped (`SimHash` / filename pattern), unsupported files skipped.
-- Normalized line-numbered Markdown files generated under `<workspace>/staging/normalized/`.
-- PII/secret hits flagged and sanitized copies written to `<workspace>/staging/sanitized/`.
+Verify stdout summaries (dedup counts, version chains, `NeedsOCR`, and non-destructive PII audit count).
 
-> **Rule**: Always read `<workspace>/staging/sanitized/` (not raw files) during extraction whenever PII redaction is enabled.
+> **Rule**: Step 1 runs `--dlp-mode preserve` (audit-only, zero redaction) so work-node details are **never** stripped before the user chooses. Re-run `pii_scanner.py --dlp-mode <chosen>` only after Step 2 confirmation.
 
 ---
 
-## Step 2 — Strategy, Scope Lock & Output Format Choice (`⛔ BLOCKING`)
+## Step 2 — Strategy, Proactive Choice Confirmation & Lock (`⛔ BLOCKING`)
 
 Switch role to **Strategist** (`references/strategist-core.md`).
 
-1. Inspect the compact intake summary (`staging/intake_summary.md` and `staging/pii_summary.md`), plus `<workspace>/company_profile.yaml` if present (otherwise draft one using `templates/company-profile.template.yaml`).
-2. Draft `<workspace>/curation_spec.md` (via `templates/curation-spec.template.md`) summarizing data health, proposed `domains_allowed`, noise criteria (`Tier S/A` vs `Tier N`), and output choices (`xlsx` / `markdown` / `both`).
-3. Present the summary — optionally launching `python "${SKILL_DIR}/scripts/review_ui/server.py" --workspace "<workspace>" --mode plan` (auto-degrading to chat confirmation if headless) — and **STOP (`⛔ BLOCKING`)** until the user confirms target format, domains/noise rules, and confidentiality/PII policy.
-4. Once confirmed (via Web UI receipt or explicit chat confirmation), ensure `<workspace>/asset_lock.yaml` and `<workspace>/staging/human_approval.json` are written before proceeding.
+1. Inspect `staging/intake_summary.md`, `staging/pii_summary.md`, `staging/batch_plan.md`, and `<workspace>/company_profile.yaml` if present.
+2. Draft `<workspace>/curation_spec.md` (`templates/curation-spec.template.md`).
+3. **Proactively ask the user to choose** (optionally launching `review_ui/server.py --mode plan`, degrading to chat if headless) and **STOP (`⛔ BLOCKING`)** until confirmed:
+   - **DLP / Work-Node Policy** (always ask — never silently redact): `preserve` (不脱敏，保留全工作节点原文，仅审计) / `redact` (自动脱敏，可选客户假名化) / `off` (关闭扫描).
+   - **Delivery Format**: `xlsx` / `markdown` / `both` / `rag-jsonl` / `business-skill` / `all`.
+   - **Model / Engine Selection** (whenever subagent batching > 15 files or `NeedsOCR > 0` applies): ask which model tier to use for extraction/reconciliation and which vision/OCR model/engine to use for scanned PDFs.
+   - **Domains & Value Threshold**: confirm `domains_allowed` and `Tier S+A` vs `Tier S`.
+4. After explicit confirmation, if the user chose `redact` or `off`, re-run `pii_scanner.py --workspace "<workspace>" --dlp-mode "<chosen>"`; write `<workspace>/asset_lock.yaml` and `<workspace>/staging/human_approval.json`.
 
 ---
 

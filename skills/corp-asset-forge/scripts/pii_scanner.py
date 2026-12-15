@@ -222,7 +222,15 @@ def scan_workspace(
     incremental: bool = False,
     profile_path: Optional[Path] = None,
     pseudonymize: Optional[bool] = None,
+    dlp_mode: Optional[str] = None,
 ) -> Dict[str, Any]:
+    """Scan/sanitize normalized sources.
+
+    dlp_mode:
+      - 'redact'   : Mask PII/secrets in staging/sanitized/ (for shared/external publishing)
+      - 'preserve' : Keep 100% verbatim text (retain all work-node details) while still auditing hits
+      - 'off'      : Skip PII scanning and pass through 100% verbatim text directly
+    """
     staging_dir = workspace_dir / "staging"
     san_dir = staging_dir / "sanitized"
     san_dir.mkdir(parents=True, exist_ok=True)
@@ -232,14 +240,30 @@ def scan_workspace(
 
     prof_file = profile_path or (workspace_dir / "company_profile.yaml")
     profile_data = load_yaml_file(prof_file) if prof_file.exists() else {}
+    lock_file = workspace_dir / "asset_lock.yaml"
+    lock_data = load_yaml_file(lock_file) if lock_file.exists() else {}
     _, _, l3_keywords = _load_profile_dlp(profile_data)
+
+    # Resolve effective DLP mode: CLI flag > asset_lock.yaml > company_profile.yaml > default 'redact'
+    effective_mode = dlp_mode
+    if not effective_mode:
+        lock_dlp = lock_data.get("dlp_hard_rules") or {}
+        prof_dlp = profile_data.get("dlp_policy") or {}
+        if lock_dlp.get("dlp_mode"):
+            effective_mode = str(lock_dlp["dlp_mode"]).lower()
+        elif "block_unmasked_pii" in lock_dlp and not bool(lock_dlp["block_unmasked_pii"]):
+            effective_mode = "preserve"
+        elif "redact_pii_before_llm" in prof_dlp and not bool(prof_dlp["redact_pii_before_llm"]):
+            effective_mode = "preserve"
+        else:
+            effective_mode = "redact"
 
     enable_pseudo = (
         pseudonymize
         if pseudonymize is not None
-        else bool((profile_data.get("dlp_policy") or {}).get("mask_customer_names", False))
+        else (effective_mode == "redact" and bool((profile_data.get("dlp_policy") or {}).get("mask_customer_names", False)))
     )
-    pseudo_map = _build_pseudonym_map(workspace_dir, profile_data, enable_pseudo)
+    pseudo_map = _build_pseudonym_map(workspace_dir, profile_data, enable_pseudo) if effective_mode == "redact" else {}
 
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     total_hits: Counter = Counter()
@@ -260,10 +284,17 @@ def scan_workspace(
 
         raw_text = norm_path.read_text(encoding="utf-8")
         meta, body = parse_frontmatter(raw_text)
-        redacted_body, hits, p_hits = redact_body_preserve_lines(body, profile_data, pseudo_map)
+
+        if effective_mode == "off":
+            out_body, hits, p_hits = body, [], 0
+        elif effective_mode == "preserve":
+            hits = scan_text_for_pii(body, profile_data)
+            out_body, p_hits = body, 0
+        else:
+            out_body, hits, p_hits = redact_body_preserve_lines(body, profile_data, pseudo_map)
         total_pseudo_hits += p_hits
 
-        l3_hits = [kw for kw in l3_keywords if kw in body]
+        l3_hits = [kw for kw in l3_keywords if kw in body] if effective_mode != "off" else []
         if l3_hits:
             l3_advisory_files.append(
                 {
@@ -275,14 +306,17 @@ def scan_workspace(
 
         out_name = Path(norm_rel).name
         san_path = san_dir / out_name
-        meta["pii_redacted_count"] = len(hits)
+        meta["dlp_mode"] = effective_mode
+        meta["pii_redacted_count"] = len(hits) if effective_mode == "redact" else 0
+        meta["pii_audited_count"] = len(hits)
         meta["pseudonymized_count"] = p_hits
         meta["l3_advisory_keywords"] = l3_hits
-        full_san = dump_yaml_frontmatter(meta) + redacted_body
+        full_san = dump_yaml_frontmatter(meta) + out_body
         san_path.write_text(full_san, encoding="utf-8")
 
         src["sanitized_path"] = f"sanitized/{out_name}"
         src["sanitized_sha256"] = sha256_file(san_path)
+        src["dlp_mode"] = effective_mode
         src["pii_hits_count"] = len(hits)
         src["pseudonymized_count"] = p_hits
 
@@ -301,11 +335,14 @@ def scan_workspace(
 
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
 
+    redacted_total = sum(total_hits.values()) if effective_mode == "redact" else 0
     report = {
         "generated_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "dlp_mode": effective_mode,
         "profile_used": str(prof_file) if prof_file.exists() else None,
         "pseudonymization_enabled": bool(pseudo_map),
-        "total_pii_redacted": sum(total_hits.values()),
+        "total_pii_detected": sum(total_hits.values()),
+        "total_pii_redacted": redacted_total,
         "total_pseudonymized_mentions": total_pseudo_hits,
         "by_type": dict(sorted(total_hits.items())),
         "affected_files": file_reports,
@@ -315,20 +352,27 @@ def scan_workspace(
         json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
     )
 
+    mode_desc = {
+        "redact": "严格脱敏（已自动掩码替换敏感项）",
+        "preserve": "原文保留模式（不脱敏，保留全部工作节点信息，仅做审计统计）",
+        "off": "已关闭（完全跳过敏感扫描与脱敏，原文透传）",
+    }.get(effective_mode, effective_mode)
+
     lines = [
         "# 前置 DLP 敏感扫描摘要（PII Summary）",
         "",
-        f"- **累计自动脱敏敏感项**：{report['total_pii_redacted']} 处（已生成安全副本至 `staging/sanitized/`）",
+        f"- **当前 DLP 模式**：`{effective_mode}` — {mode_desc}",
+        f"- **检出敏感项**：{report['total_pii_detected']} 处 | **实际脱敏替换**：{redacted_total} 处",
         f"- **命中类型**：" + (", ".join(f"`{k}`×{v}" for k, v in sorted(total_hits.items())) or "无"),
         f"- **可逆实体假名化替换**：{total_pseudo_hits} 处（映射表隔离存放于 `.secrets/entity_vault_map.json`）",
         f"- **疑似 L3 机密关键词提醒文件数**：{len(l3_advisory_files)} 份",
     ]
     if file_reports:
-        lines += ["", "## 已脱敏/假名化文件"]
+        lines += ["", "## 命中文件明细"]
         for fr in file_reports:
             lines.append(
                 f"- `{fr['source_id']}` (`{fr['original_path']}`): "
-                f"PII {fr['hit_count']} 处 {fr['hit_types']} / 假名化 {fr['pseudonymized_count']} 处"
+                f"检出 {fr['hit_count']} 处 {fr['hit_types']} / 假名化 {fr['pseudonymized_count']} 处"
             )
     if l3_advisory_files:
         lines += ["", "## 疑似高密内容提醒（提炼时请核对密级是否标为 `L3_CONFIDENTIAL`）"]
@@ -340,10 +384,16 @@ def scan_workspace(
 
 def main() -> None:
     ensure_utf8_stdio()
-    parser = argparse.ArgumentParser(description="Scan normalized sources for PII/secrets with Profile rules & pseudonymization.")
+    parser = argparse.ArgumentParser(description="Scan normalized sources for PII/secrets with configurable DLP mode.")
     parser.add_argument("--workspace", required=True, help="Path to precipitation workspace")
     parser.add_argument("--incremental", action="store_true", help="Only process new batch sources")
     parser.add_argument("--profile", default=None, help="Optional explicit company_profile.yaml path")
+    parser.add_argument(
+        "--dlp-mode",
+        choices=("redact", "preserve", "off"),
+        default=None,
+        help="redact=自动脱敏 | preserve=保留原文不脱敏(仅审计) | off=完全关闭扫描",
+    )
     parser.add_argument("--pseudonymize", action="store_true", help="Force-enable reversible entity pseudonymization")
     parser.add_argument("--restore-file", default=None, help="Restore pseudonyms in a specific file")
     parser.add_argument("--restore-out", default=None, help="Output path for --restore-file")
@@ -361,10 +411,11 @@ def main() -> None:
         incremental=args.incremental,
         profile_path=Path(args.profile) if args.profile else None,
         pseudonymize=True if args.pseudonymize else None,
+        dlp_mode=args.dlp_mode,
     )
     print(
-        f"[OK] PII/DLP scan complete -> {ws / 'staging' / 'pii_summary.md'}\n"
-        f"     Redacted={report['total_pii_redacted']} {report['by_type']} "
+        f"[OK] PII/DLP scan complete (mode={report['dlp_mode']}) -> {ws / 'staging' / 'pii_summary.md'}\n"
+        f"     Detected={report['total_pii_detected']} | Redacted={report['total_pii_redacted']} {report['by_type']} "
         f"| Pseudonymized={report['total_pseudonymized_mentions']} "
         f"| L3AdvisoryFiles={len(report['l3_advisory_files'])}"
     )

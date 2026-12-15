@@ -19,7 +19,7 @@ Read `<workspace>/validation/vault_health_report.md` and summarize:
 Present concrete actions to the user and wait for explicit approval:
 1. Which stale assets to **deprecate** (`status: deprecated`), **keep & refresh `valid_from`**, or **re-verify against new files**.
 2. Resolve pending conflicts (via `review_ui/server.py --mode conflicts`, Excel roundtrip `sync_from_xlsx.py`, or chat confirmation).
-3. Select compilation target(s): `xlsx`, `markdown`, `both`, `rag-jsonl`, `business-skill`, or `all` (and confirm confidentiality ceiling, defaulting to `L2_INTERNAL` for RAG and executable business Skills).
+3. Select compilation target(s): `xlsx`, `markdown`, `both`, `rag-jsonl`, `business-skill`, or `all`, confirm confidentiality ceiling (`L2_INTERNAL` vs `L3_CONFIDENTIAL`), confirm DLP mode (`preserve` raw work-node info vs `redact`), and confirm which model to use if re-extracting stale files.
 
 ## Step 3 — Apply Approved Governance Edits
 

@@ -4,13 +4,17 @@
 
 ## Procedure
 
-1. Run physical profiling, normalization, and PII scanning:
+1. Run physical profiling, normalization, and **non-destructive** PII audit (`--dlp-mode preserve`):
    ```bash
    python "${SKILL_DIR}/scripts/intake_profiler.py" --input "<raw_inbox>" --workspace "<workspace>"
    python "${SKILL_DIR}/scripts/normalize_sources.py" --workspace "<workspace>"
-   python "${SKILL_DIR}/scripts/pii_scanner.py" --workspace "<workspace>"
+   python "${SKILL_DIR}/scripts/pii_scanner.py" --workspace "<workspace>" --dlp-mode preserve
    ```
-2. Auto-generate a draft `<workspace>/asset_lock.yaml` with conservative defaults (`min_tier_to_publish: "S"`, strict PII masking enabled, target format = user requested or `both` if unspecified) — skip the blocking planning ceremony.
+2. **Proactive 1-Turn Check (`⛔ BLOCKING` if any choice is unset)**: Before extracting, proactively ask the user in one concise prompt for any unspecified choices among:
+   - **DLP mode** (especially if `total_pii_detected > 0`): `preserve` (不脱敏，保留工作节点原文) vs `redact` (脱敏) vs `off`;
+   - **Delivery format**: `xlsx` / `markdown` / `both`;
+   - **Model / OCR choice** (only if `NeedsOCR > 0` or user wants a specific model for extraction).
+   If the user picks `redact` or `off`, re-run `pii_scanner.py --dlp-mode <chosen>`, then write draft `<workspace>/asset_lock.yaml` (`min_tier_to_publish: "S"`).
 3. Read `references/extractor-core.md` and `references/asset-ir-contract.md`.
 4. Extract top high-signal assets (focus on `Tier S` across up to 15 highest-signal files) into `<workspace>/assets/ir/` and log obvious noise into `staging/discard_ledger.jsonl`.
 5. Run final validation and compilation (never bypass the provenance/DLP/SHA-256 gate even in Fast Explore):

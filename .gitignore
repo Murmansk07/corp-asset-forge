@@ -1,14 +1,26 @@
-# Tests and build archive (excluded per request)
-tests/
-corp-asset-forge.zip
-
-# Python cache & artifacts
+# Python caches & virtualenvs
 __pycache__/
 *.py[cod]
 *$py.class
 *.egg-info/
 .pytest_cache/
+.venv/
+venv/
+env/
 
-# OS / Editor
+# Runtime secrets & local SQLite state (never commit reversible pseudonym maps!)
+.secrets/
+*.sqlite
+*.sqlite3
+
+# OS & Office temp lock files
 .DS_Store
 Thumbs.db
+desktop.ini
+~$*
+._*
+
+# IDE local files & local export archives
+.idea/
+.vscode/
+/corp-asset-forge.zip

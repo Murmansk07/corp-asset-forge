@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "corp-asset-forge",
+  "description": "Industrial Agent Skill that turns messy local company files into verified Excel/Markdown/RAG & executable SKILL.md — offline-first, zero hallucination.",
+  "author": {
+    "name": "Murmansk07",
+    "email": "601904800@qq.com",
+    "url": "https://github.com/Murmansk07"
+  },
+  "homepage": "https://github.com/Murmansk07/corp-asset-forge",
+  "repository": "https://github.com/Murmansk07/corp-asset-forge",
+  "license": "MIT",
+  "keywords": [
+    "agent-skills",
+    "claude-code",
+    "cursor",
+    "codex",
+    "skill-md",
+    "knowledge-base",
+    "rag",
+    "enterprise-ai",
+    "data-governance"
+  ],
+  "skills": [
+    "./corp-asset-forge"
+  ]
+}

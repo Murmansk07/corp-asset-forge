@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "corp-asset-forge",
+  "owner": {
+    "name": "Murmansk07",
+    "email": "601904800@qq.com",
+    "url": "https://github.com/Murmansk07"
+  },
+  "metadata": {
+    "description": "Industrial Agent Skill that turns messy local company files into verified Excel/Markdown/RAG & executable SKILL.md — offline-first, zero hallucination.",
+    "version": "2.0.0"
+  },
+  "plugins": [
+    {
+      "name": "corp-asset-forge",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/Murmansk07/corp-asset-forge.git",
+        "path": "skills"
+      },
+      "description": "Enterprise data precipitation & experience accumulation skill: ingests messy local Word/PDF/Excel/PPT/IM/EML/ZIP folders, enforces mechanical verbatim provenance & SHA-256 gates, supports Excel roundtrip sync & local Web conflict console, and compiles to Excel (.xlsx), Markdown, RAG JSONL, and company-specific executable SKILL.md.",
+      "author": {
+        "name": "Murmansk07",
+        "email": "601904800@qq.com",
+        "url": "https://github.com/Murmansk07"
+      },
+      "homepage": "https://github.com/Murmansk07/corp-asset-forge",
+      "repository": "https://github.com/Murmansk07/corp-asset-forge",
+      "license": "MIT",
+      "category": "productivity",
+      "keywords": [
+        "agent-skills",
+        "claude-code",
+        "cursor",
+        "codex",
+        "skill-md",
+        "knowledge-base",
+        "rag",
+        "enterprise-ai",
+        "data-governance",
+        "excel"
+      ]
+    }
+  ]
+}

@@ -133,7 +133,19 @@ def build_ui_state(workspace_dir: Path, default_mode: str = "auto") -> Dict[str,
         or "both"
     )
     min_tier = str((lock.get("value_gate") or {}).get("min_tier_to_publish") or proposal.get("min_tier_to_publish") or "A")
-    mask_customers = bool((profile.get("dlp_policy") or {}).get("mask_customer_names", False))
+    lock_dlp = lock.get("dlp_hard_rules") or {}
+    prof_dlp = profile.get("dlp_policy") or {}
+    dlp_mode = str(
+        lock_dlp.get("dlp_mode")
+        or ("preserve" if ("block_unmasked_pii" in lock_dlp and not lock_dlp["block_unmasked_pii"]) else "")
+        or ("preserve" if ("redact_pii_before_llm" in prof_dlp and not prof_dlp["redact_pii_before_llm"]) else "")
+        or "redact"
+    )
+    mask_customers = bool(prof_dlp.get("mask_customer_names", False))
+
+    lock_model = lock.get("model_policy") or {}
+    extraction_model = str(lock_model.get("extraction_model") or proposal.get("extraction_model") or "host_default")
+    ocr_engine = str(lock_model.get("ocr_engine") or proposal.get("ocr_engine") or ("host_vision" if manifest.get("ocr_needed_sources") else "none"))
 
     active_tab = default_mode
     if active_tab == "auto":
@@ -146,8 +158,10 @@ def build_ui_state(workspace_dir: Path, default_mode: str = "auto") -> Dict[str,
         "company_name": company_name,
         "run_id": str(lock.get("run_id") or proposal.get("run_id") or f"RUN-{datetime.now(timezone.utc).strftime('%Y%m%d')}-01"),
         "intake_stats": manifest.get("stats", {}),
+        "ocr_needed_sources": manifest.get("ocr_needed_sources", []),
         "version_chains": manifest.get("version_chains", []),
         "pii_summary": {
+            "total_pii_detected": pii.get("total_pii_detected", pii.get("total_pii_redacted", 0)),
             "total_pii_redacted": pii.get("total_pii_redacted", 0),
             "by_type": pii.get("by_type", {}),
             "l3_advisory_files": pii.get("l3_advisory_files", []),
@@ -156,6 +170,9 @@ def build_ui_state(workspace_dir: Path, default_mode: str = "auto") -> Dict[str,
             "delivery_format": delivery_format,
             "domains_allowed": domains,
             "min_tier_to_publish": min_tier,
+            "dlp_mode": dlp_mode,
+            "extraction_model": extraction_model,
+            "ocr_engine": ocr_engine,
             "mask_customer_names": mask_customers,
             "custom_forbidden": "\n".join(
                 str(x) for x in ((lock.get("dlp_hard_rules") or {}).get("forbidden") or [])
@@ -172,7 +189,7 @@ def apply_plan_approval(workspace_dir: Path, payload: Dict[str, Any]) -> Dict[st
     staging.mkdir(parents=True, exist_ok=True)
 
     delivery_format = str(payload.get("delivery_format") or "both").lower()
-    if delivery_format not in ("xlsx", "markdown", "both"):
+    if delivery_format not in ("xlsx", "markdown", "both", "rag-jsonl", "business-skill", "all"):
         raise ValueError(f"Invalid delivery_format: {delivery_format}")
 
     domains = [str(d).strip() for d in (payload.get("domains_allowed") or []) if str(d).strip()]
@@ -187,12 +204,23 @@ def apply_plan_approval(workspace_dir: Path, payload: Dict[str, Any]) -> Dict[st
     company_id = str(payload.get("company_id") or "company").strip()
     company_name = str(payload.get("company_name") or company_id).strip()
     run_id = str(payload.get("run_id") or f"RUN-{datetime.now(timezone.utc).strftime('%Y%m%d')}-01").strip()
-    mask_customers = bool(payload.get("mask_customer_names", False))
+    dlp_mode = str(payload.get("dlp_mode") or "redact").lower()
+    if dlp_mode not in ("redact", "preserve", "off"):
+        raise ValueError(f"Invalid dlp_mode: {dlp_mode}")
+    block_pii = dlp_mode == "redact"
+    mask_customers = bool(payload.get("mask_customer_names", False)) and block_pii
     forbidden_lines = [
         ln.strip() for ln in str(payload.get("custom_forbidden") or "").splitlines() if ln.strip()
     ]
     if not forbidden_lines:
-        forbidden_lines = ["严禁出现真实个人手机号、身份证号、银行卡号、明文私钥或数据库连接串 (policy)"]
+        forbidden_lines = (
+            ["严禁出现真实个人手机号、身份证号、银行卡号、明文私钥或数据库连接串 (policy)"]
+            if block_pii
+            else ["内部全节点留痕模式：按确认保留原始工作节点信息，严禁未经授权外传 (user)"]
+        )
+
+    extraction_model = str(payload.get("extraction_model") or "host_default").strip()
+    ocr_engine = str(payload.get("ocr_engine") or "none").strip()
 
     approval_doc: Dict[str, Any] = {
         "schema": "human-approval/v1",
@@ -204,6 +232,10 @@ def apply_plan_approval(workspace_dir: Path, payload: Dict[str, Any]) -> Dict[st
         "delivery_format": delivery_format,
         "domains_allowed": domains,
         "min_tier_to_publish": min_tier,
+        "dlp_mode": dlp_mode,
+        "block_unmasked_pii": block_pii,
+        "extraction_model": extraction_model,
+        "ocr_engine": ocr_engine,
         "mask_customer_names": mask_customers,
         "forbidden": forbidden_lines,
         "approver_note": str(payload.get("approver_note") or "").strip(),
@@ -227,10 +259,15 @@ def apply_plan_approval(workspace_dir: Path, payload: Dict[str, Any]) -> Dict[st
             "min_tier_to_publish": min_tier,
             "require_verbatim_evidence": True,
         },
+        "model_policy": {
+            "extraction_model": extraction_model,
+            "ocr_engine": ocr_engine,
+        },
         "dlp_hard_rules": {
-            "use_sanitized_sources": True,
+            "dlp_mode": dlp_mode,
+            "use_sanitized_sources": block_pii,
             "max_public_level": "L2_INTERNAL",
-            "block_unmasked_pii": True,
+            "block_unmasked_pii": block_pii,
             "mask_customer_names": mask_customers,
             "forbidden": forbidden_lines,
         },
@@ -439,11 +476,39 @@ INDEX_HTML = r"""<!DOCTYPE html>
             <option value="S">仅 Tier S（最严格核心资产）</option>
           </select>
         </div>
-        <div style="padding-top:26px;">
-          <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;">
-            <input type="checkbox" id="inp-mask-cust" /> 启用客户/项目名可逆假名化（映射表隔离存于 .secrets/）
-          </label>
+        <div>
+          <label>脱敏策略（是否保留原始工作节点信息）</label>
+          <select id="inp-dlp-mode">
+            <option value="redact">redact — 自动脱敏手机号/身份证/密钥（适合共享）</option>
+            <option value="preserve">preserve — 不脱敏，完整保留每个工作节点原文（仅审计提醒）</option>
+            <option value="off">off — 完全关闭敏感扫描，原文透传</option>
+          </select>
         </div>
+      </div>
+      <div class="field" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div>
+          <label>提炼 / 审计所用模型策略</label>
+          <select id="inp-ext-model">
+            <option value="host_default">host_default — 使用当前宿主默认模型</option>
+            <option value="flagship">flagship — 全程高精度旗舰模型（复杂冲突优先）</option>
+            <option value="fast_batch_flagship_audit">fast_batch_flagship_audit — 轻量模型分批初筛 + 旗舰模型复核</option>
+            <option value="custom">custom — 按下方备注指定自定义模型</option>
+          </select>
+        </div>
+        <div>
+          <label>扫描件 PDF 视觉 / OCR 模型策略</label>
+          <select id="inp-ocr-engine">
+            <option value="none">none — 无扫描件或暂跳过扫描件</option>
+            <option value="host_vision">host_vision — 使用当前宿主多模态视觉模型</option>
+            <option value="local_ocr">local_ocr — 本地离线 OCR 引擎（零外传）</option>
+            <option value="custom_vision">custom_vision — 按备注指定外部视觉模型</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;">
+          <input type="checkbox" id="inp-mask-cust" /> 启用客户/项目名可逆假名化（仅在 redact 模式下生效，映射表隔离存于 .secrets/）
+        </label>
       </div>
       <div class="field">
         <label>强制合规与脱敏红线（每行一条）</label>
@@ -515,6 +580,9 @@ async function loadState() {
   document.getElementById('inp-company-id').value = STATE.company_id;
   document.getElementById('inp-domains').value = (STATE.plan_defaults.domains_allowed || []).join('\n');
   document.getElementById('inp-tier').value = STATE.plan_defaults.min_tier_to_publish || 'A';
+  document.getElementById('inp-dlp-mode').value = STATE.plan_defaults.dlp_mode || 'redact';
+  document.getElementById('inp-ext-model').value = STATE.plan_defaults.extraction_model || 'host_default';
+  document.getElementById('inp-ocr-engine').value = STATE.plan_defaults.ocr_engine || 'none';
   document.getElementById('inp-mask-cust').checked = !!STATE.plan_defaults.mask_customer_names;
   document.getElementById('inp-forbidden').value = STATE.plan_defaults.custom_forbidden || '';
   pickFmt(STATE.plan_defaults.delivery_format || 'both');
@@ -570,6 +638,9 @@ async function submitPlan() {
     delivery_format: SELECTED_FMT,
     domains_allowed: document.getElementById('inp-domains').value.split('\n').map(s => s.trim()).filter(Boolean),
     min_tier_to_publish: document.getElementById('inp-tier').value,
+    dlp_mode: document.getElementById('inp-dlp-mode').value,
+    extraction_model: document.getElementById('inp-ext-model').value,
+    ocr_engine: document.getElementById('inp-ocr-engine').value,
     mask_customer_names: document.getElementById('inp-mask-cust').checked,
     custom_forbidden: document.getElementById('inp-forbidden').value,
     approver_note: document.getElementById('inp-note').value.trim(),

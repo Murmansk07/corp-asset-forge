@@ -9,10 +9,10 @@ Switch role to **Strategist** (`references/strategist-core.md`).
 1. If the user provided 2–5 representative sample files (company handbook, org chart, product deck, past postmortem), run lightweight profiling and normalization on them to extract real vocabulary and structure.
 2. Otherwise, interview the user concisely (at most 5 bundled questions in one turn):
    - Industry & core business lines (to shape `domains`)
-   - Most valuable experience types to capture (e.g., customer delivery pitfalls, pricing/quotes, technical ADRs, sales playbooks, manufacturing specs)
+   - Most valuable experience types to capture (e.g., delivery pitfalls, pricing/quotes, technical ADRs, sales playbooks, manufacturing specs)
    - Typical recurring noise to exclude (e.g., daily attendance, automated bot alerts, blank templates)
-   - Redline confidentiality & PII policy (e.g., mask client names? block salary/pricing from `L2_INTERNAL`?)
-   - Preferred default delivery format (`xlsx`, `markdown`, or `both`)
+   - **DLP / redaction preference**: retain full work-node details without redaction (`preserve` / `off`) vs auto-redact PII (`redact`, optional customer pseudonymization)
+   - **Default delivery format & model preference**: `xlsx` / `markdown` / `both` / `rag-jsonl` / `business-skill`, plus preferred extraction/OCR model tier
 
 ## Step 2 — Clone Closest Industry Seed & Confirm `company_profile.yaml` (`⛔ BLOCKING`)
 

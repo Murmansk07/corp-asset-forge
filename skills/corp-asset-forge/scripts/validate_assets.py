@@ -171,6 +171,18 @@ def validate_workspace(workspace_dir: Path, stage: str) -> Dict[str, Any]:
     profile_path = workspace_dir / "company_profile.yaml"
     profile_data: Dict[str, Any] = load_yaml_file(profile_path) if profile_path.exists() else {}
 
+    # Honor explicit user choice to preserve full work-node details without redaction
+    lock_dlp = lock_data.get("dlp_hard_rules") or {}
+    prof_dlp = profile_data.get("dlp_policy") or {}
+    if "block_unmasked_pii" in lock_dlp:
+        block_unmasked_pii = bool(lock_dlp["block_unmasked_pii"])
+    elif lock_dlp.get("dlp_mode") in ("preserve", "off"):
+        block_unmasked_pii = False
+    elif "redact_pii_before_llm" in prof_dlp and not bool(prof_dlp["redact_pii_before_llm"]):
+        block_unmasked_pii = False
+    else:
+        block_unmasked_pii = True
+
     ir_files = sorted(ir_dir.glob("*.md")) if ir_dir.exists() else []
     if not ir_files:
         blocking_issues.append({"scope": "assets/ir", "error": "No Asset IR (.md) files found in assets/ir/"})
@@ -284,16 +296,24 @@ def validate_workspace(workspace_dir: Path, stage: str) -> Dict[str, Any]:
                     grounded_evidence_items += 1
                     cited_source_ids.add(str(ev["source_id"]))
 
-        # Gate 3: DLP Zero-Leak Scan on entire Asset IR text (honoring company_profile.yaml rules)
+        # Gate 3: DLP Zero-Leak Scan (blocking in 'redact' mode; advisory-only when user enables preserve/no-redaction)
         pii_hits = scan_text_for_pii(raw_text, profile_data=profile_data)
         if pii_hits:
             for hit in pii_hits:
-                blocking_issues.append(
-                    {
-                        "scope": fpath.name,
-                        "error": f"DLP_LEAK_BLOCK: unmasked {hit['type']} detected at line {hit['line']} ({hit['masked_preview']})",
-                    }
-                )
+                if block_unmasked_pii:
+                    blocking_issues.append(
+                        {
+                            "scope": fpath.name,
+                            "error": f"DLP_LEAK_BLOCK: unmasked {hit['type']} detected at line {hit['line']} ({hit['masked_preview']})",
+                        }
+                    )
+                else:
+                    warnings.append(
+                        {
+                            "scope": fpath.name,
+                            "warning": f"DLP_PRESERVED ({hit['type']} at line {hit['line']}): retained verbatim per block_unmasked_pii=false",
+                        }
+                    )
 
     # Gate 4: Cross-reference & Graph Integrity
     all_ids = set(parsed_assets.keys())

@@ -20,4 +20,4 @@ Your job is to diagnose messy corporate inputs, define clear boundaries between 
    - **`xlsx`**: Best when business/ops/management teams want filterable asset ledgers, audit tables, KPI rollups, or offline review/sign-off.
    - **`markdown`**: Best when engineering/product teams manage knowledge in Git, Obsidian, Wiki, or downstream RAG/Agent pipelines.
    - **`both`**: Zero extra LLM cost — both compile deterministically from the exact same verified Asset IR.
-5. **Confirm in one crisp turn**: Bundle domain tree, DLP redlines, noise rules, and format choice into a single clear confirmation summary before writing `asset_lock.yaml`.
+5. **Proactively ask every key choice in one crisp turn (never silently default)**: Always present clear selectable options for (a) **DLP mode** (`preserve` full work-node details vs `redact` vs `off`), (b) **delivery format** (`xlsx` / `markdown` / `both` / `rag-jsonl` / `business-skill` / `all`), (c) **extraction/subagent & OCR model choice** (whenever batching > 15 files or `NeedsOCR > 0`), and (d) **domain tree & noise cutoff**, before locking `asset_lock.yaml`.

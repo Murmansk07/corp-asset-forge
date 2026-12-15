@@ -7,18 +7,19 @@ Use this route when `<workspace>/assets/ir/` already holds verified enterprise a
 ```bash
 python "${SKILL_DIR}/scripts/intake_profiler.py" --input "<new_inbox>" --workspace "<workspace>" --incremental
 python "${SKILL_DIR}/scripts/normalize_sources.py" --workspace "<workspace>" --incremental
-python "${SKILL_DIR}/scripts/pii_scanner.py" --workspace "<workspace>" --incremental
+python "${SKILL_DIR}/scripts/pii_scanner.py" --workspace "<workspace>" --incremental --dlp-mode preserve
 ```
 
 Verify only newly added / modified files enter the new staging batch; files matching existing historical SHA-256 hashes are automatically skipped as `already_ingested`.
 
-## Step 2 — Lock Verification & Scope Confirmation
+## Step 2 — Proactive Choice Confirmation (`⛔ BLOCKING`)
 
 1. Read existing `<workspace>/asset_lock.yaml` and `<workspace>/company_profile.yaml`.
-2. Confirm with the user only if:
-   - New files introduce unseen domains or elevated sensitivity (`L3_CONFIDENTIAL`), or
-   - The user wants to change the compiled output format (`xlsx` / `markdown` / `both`).
-   Otherwise proceed directly under the existing locked contract.
+2. Proactively confirm with the user in one concise turn:
+   - **DLP mode**: continue existing locked `dlp_mode` (`preserve` / `redact` / `off`) or switch for this batch (especially if new work-node/sensitive items were detected);
+   - **OCR / Model selection**: if `NeedsOCR > 0` or a large delta batch triggers subagents, ask which OCR/extraction model to use;
+   - **Target format & new domains**: confirm whether to keep current `delivery_format` and whether new domains should be added.
+3. If the confirmed `dlp_mode` differs from `preserve`, re-run `pii_scanner.py --incremental --dlp-mode <chosen>`.
 
 ## Step 3 — Extract Candidate Delta IRs
 

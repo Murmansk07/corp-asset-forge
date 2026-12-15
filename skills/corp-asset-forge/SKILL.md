@@ -62,8 +62,8 @@ One meaning per term across every file in this Skill:
 
 ## Global Execution Discipline
 
-1. **Physical profiling first** — Never estimate file counts, formats, duplicates, or PII by guessing. Always run `intake_profiler.py`, `normalize_sources.py`, and `pii_scanner.py` before planning.
-2. **Blocking gates stop** — At every `⛔ BLOCKING` gate (Scope/Target/DLP confirmation, Early Gate failure, unresolved `CONFLICT` decision, or Final Validation failure), stop and wait for explicit user confirmation or root-cause fix. Never forge user approvals or silently downgrade quality.
+1. **Physical profiling first** — Run `intake_profiler.py`, `normalize_sources.py`, and non-destructive `pii_scanner.py --dlp-mode preserve` before planning; never guess counts or PII.
+2. **Proactive choice & blocking gates** — Never silently assume **DLP mode** (`preserve` raw work-node info vs `redact` vs `off`), **delivery format**, **extraction/subagent/OCR model**, or **conflict resolution**. Proactively ask the user at `⛔ BLOCKING` gates; never forge approvals.
 3. **Evidence or discard** — Never invent facts, numbers, dates, or quotes not present in normalized sources. Low-value chatter, duplicates, and ungrounded opinions go to `discard_ledger.jsonl`, never padded into fake assets.
 4. **Never guess conflicts** — When two authoritative sources contradict each other without a clear superseding timeline, mark status `conflicted` and surface to the user.
 5. **Token-safe script output** — Scripts write verbose JSON details to `staging/` or `validation/` and print compact summaries to stdout. Do not dump entire raw JSON reports into context unless inspecting specific blocking error items.

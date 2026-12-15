@@ -6,7 +6,7 @@ All scripts require Python 3.9+ and accept explicit paths so the Agent never rel
 |---|---|---|---|---|
 | `intake_profiler.py` | Step 1a | `--input <raw_inbox> --workspace <ws> [--incremental] [--no-unpack]` | `staging/source_manifest.json`, `staging/intake_summary.md`, `staging/unpacked/` | `0` OK, non-zero invalid dir |
 | `normalize_sources.py` | Step 1b | `--workspace <ws> [--incremental]` | `staging/normalized/SRC-*.md`, `staging/normalize_report.json` | `0` OK |
-| `pii_scanner.py` | Step 1c | `--workspace <ws> [--incremental] [--profile <yaml>] [--pseudonymize] [--restore-file <f>]` | `staging/sanitized/SRC-*.md`, `staging/pii_report.json`, `.secrets/entity_vault_map.json` | `0` OK |
+| `pii_scanner.py` | Step 1c | `--workspace <ws> [--dlp-mode redact\|preserve\|off] [--incremental] [--profile <yaml>] [--pseudonymize] [--restore-file <f>]` | `staging/sanitized/SRC-*.md`, `staging/pii_report.json`, `.secrets/entity_vault_map.json` | `0` OK |
 | `batch_planner.py` | Step 1d / 3 / 5 | `--workspace <ws> [--plan \| --next-batch \| --mark-batch <ID> --status <S>]` | `staging/pipeline_state.sqlite`, `staging/batch_plan.md`, `staging/batch_plan.json` | `0` OK |
 | `asset_bm25_index.py` | Step 6 | `--workspace <ws> --mode <self-audit\|delta-vs-vault>` | `staging/reconcile_candidates.json` | `0` OK |
 | `validate_assets.py` | Step 4 / 7a | `--workspace <ws> --stage <early\|final>` | `validation/asset_gate_report.json` | `0` passed, `1` blocking errors |
