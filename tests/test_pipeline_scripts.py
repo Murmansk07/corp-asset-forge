@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -43,6 +44,8 @@ import score_eval  # noqa: E402
 import server as review_ui_server  # noqa: E402
 import sync_from_xlsx  # noqa: E402
 import validate_assets  # noqa: E402
+
+common.ensure_utf8_stdio()
 
 
 def _make_minimal_pptx(out_path: Path, title: str, body: str, notes: str) -> None:
@@ -772,11 +775,15 @@ class TestCorpAssetForgePipeline(unittest.TestCase):
 
         # Execute the auto-generated standalone search_knowledge.py script offline!
         search_py = sk_dir / "scripts" / "search_knowledge.py"
+        sub_env = dict(os.environ)
+        sub_env["PYTHONUTF8"] = "1"
+        sub_env["PYTHONIOENCODING"] = "utf-8"
         proc = subprocess.run(
             [sys.executable, str(search_py), "--query", "gh-ost 锁表 500万行"],
             capture_output=True,
             text=True,
             encoding="utf-8",
+            env=sub_env,
             check=True,
         )
         self.assertIn("PITFALL-2026-0001", proc.stdout)

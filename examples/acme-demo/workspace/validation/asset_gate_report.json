@@ -2,7 +2,7 @@
   "schema": "asset-gate-report/v1",
   "stage": "final",
   "status": "passed",
-  "generated_at_utc": "2026-12-15T05:40:30Z",
+  "generated_at_utc": "2026-12-15T07:04:35Z",
   "metrics": {
     "total_ir_assets": 11,
     "total_evidence_items": 13,

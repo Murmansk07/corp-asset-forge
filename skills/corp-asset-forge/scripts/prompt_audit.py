@@ -48,6 +48,7 @@ def count_tokens(text: str) -> Tuple[int, str]:
 
 
 def audit_skill(skill_dir: Path) -> int:
+    ensure_utf8_stdio()
     manifest_path = skill_dir / "scripts" / "prompt_audit_manifest.json"
     if not manifest_path.exists():
         print(f"[ERROR] Missing {manifest_path}")
