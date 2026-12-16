@@ -8,7 +8,7 @@
    - **A. Host Vision Model** (use the current Agent's built-in vision model to read rendered PNGs);
    - **B. User-Specified Vision/OCR Model** (user names a preferred model/provider);
    - **C. Local Offline OCR Engine** (e.g., PaddleOCR / Tesseract, zero external upload);
-   - **D. Skip Scanned PDFs** (record transparently and continue with text-native sources).
+   - **D. Skip Scanned PDFs** (record each approved skip in `discard_ledger.jsonl` with `source_id`, category `manual_exclusion` and a reason).
 2. Render scanned PDF pages to PNG images under `<workspace>/staging/ocr_pages/`:
    ```bash
    python "${SKILL_DIR}/scripts/extract_pdf_pages.py" --workspace "<workspace>" --dpi 150

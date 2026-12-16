@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+from datetime import datetime, timezone
 import re
 import sys
 from collections import Counter
@@ -34,14 +35,23 @@ def main() -> None:
     args = parser.parse_args()
 
     idx_path = Path(__file__).resolve().parent.parent / "references" / "knowledge_index.json"
+    pending = json.loads(idx_path.with_name("pending_topics.json").read_text(encoding="utf-8"))
+    query = args.query.casefold()
+    words = set(tokenize(query))
+    if any(t in words if t.isascii() else t in query for t in pending):
+        print("[PENDING] 该口径待裁决，请联系业务负责人在审核台确认，暂不可据此承诺。")
+        return
     docs: List[Dict[str, Any]] = json.loads(idx_path.read_text(encoding="utf-8"))
+    today = datetime.now(timezone.utc).date().isoformat()
+    docs = [d for d in docs if d["valid_from"] <= today and
+            (not d["publish_until"] or today <= d["publish_until"])]
     if args.type:
         docs = [d for d in docs if d.get("type", "").upper() == args.type.upper()]
     if not docs:
         print("[EMPTY] No matching company assets found.")
         return
 
-    q_toks = set(tokenize(args.query))
+    q_toks = words
     doc_toks = [tokenize(f"{d['title']} {d['title']} {d['summary']} {' '.join(d.get('tags', []))} {d['text']}") for d in docs]
     n = len(docs)
     avgdl = sum(len(t) for t in doc_toks) / max(n, 1)
@@ -53,6 +63,8 @@ def main() -> None:
     scored = []
     for d, toks in zip(docs, doc_toks):
         tf = Counter(toks)
+        if not any(len(w) >= 2 and w in tf for w in q_toks):
+            continue
         dl = len(toks) or 1
         s = 0.0
         for w in q_toks:
@@ -65,6 +77,8 @@ def main() -> None:
             scored.append((s, d))
 
     scored.sort(key=lambda x: x[0], reverse=True)
+    if not scored:
+        print("[EMPTY] 未找到生效口径，请向业务负责人核实。")
     for score, d in scored[: args.top_k]:
         print(f"[{d['asset_id']} | {d['type']} | {d['domain']}] (score={score:.2f}) {d['title']}")
         print(f"  结论: {d['summary']}")

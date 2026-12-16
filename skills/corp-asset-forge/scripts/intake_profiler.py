@@ -144,6 +144,7 @@ def profile_inbox(
     manifest_path = staging_dir / "source_manifest.json"
 
     existing_sources: List[Dict[str, Any]] = []
+    previous_paths: Dict[str, str] = {}
     seen_sha256: Dict[str, str] = {}
     next_id_num = 1
 
@@ -151,6 +152,8 @@ def profile_inbox(
         old_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         existing_sources = old_manifest.get("sources", [])
         for src in existing_sources:
+            if src.get("absolute_path") and src.get("status") == "active":
+                previous_paths[str(Path(src["absolute_path"]).resolve())] = src["source_id"]
             if src.get("source_sha256") and src.get("status") == "active":
                 seen_sha256[src["source_sha256"]] = src["source_id"]
             sid = src.get("source_id", "")
@@ -164,7 +167,7 @@ def profile_inbox(
     unpacked_root = staging_dir / "unpacked"
 
     for fpath in input_dir.rglob("*"):
-        if not fpath.is_file() or is_ignored_file(fpath):
+        if not fpath.is_file() or is_ignored_file(fpath) or ".vault" in fpath.relative_to(input_dir).parts:
             continue
         rel_path = fpath.relative_to(input_dir).as_posix()
         if unpack_archives and fpath.suffix.lower() in ARCHIVE_EXTENSIONS:
@@ -223,6 +226,7 @@ def profile_inbox(
                 exact_duplicates.append(dup_entry)
             continue
 
+        previous = previous_paths.get(str(fpath.resolve()))
         source_id = f"SRC-{next_id_num:03d}"
         next_id_num += 1
         seen_sha256[digest] = source_id
@@ -249,6 +253,7 @@ def profile_inbox(
                 "normalized_path": None,
                 "sanitized_path": None,
                 "is_new_batch": True,
+                **({"revises_source": previous} if previous else {}),
             }
         )
 

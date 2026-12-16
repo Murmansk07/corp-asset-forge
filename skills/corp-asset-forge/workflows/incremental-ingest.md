@@ -1,52 +1,50 @@
-# Route: Incremental Ingest (Existing Vault Update)
+# Incremental ingest and revision history
 
-Use this route when `<workspace>/assets/ir/` already holds verified enterprise assets and the user brings a new batch of local files (`<new_inbox>`) to absorb without re-processing historical files.
+Use an existing verified vault. Keep all work inside a private draft until the owner reviews the impact. Historical files missing from a new batch remain valid.
 
-## Step 1 — Incremental Intake, Normalization & DLP Scan
+## 1. Open one draft
 
-```bash
-python "${SKILL_DIR}/scripts/intake_profiler.py" --input "<new_inbox>" --workspace "<workspace>" --incremental
-python "${SKILL_DIR}/scripts/normalize_sources.py" --workspace "<workspace>" --incremental
-python "${SKILL_DIR}/scripts/pii_scanner.py" --workspace "<workspace>" --incremental --dlp-mode preserve
-```
-
-Verify only newly added / modified files enter the new staging batch; files matching existing historical SHA-256 hashes are automatically skipped as `already_ingested`.
-
-## Step 2 — Proactive Choice Confirmation (`⛔ BLOCKING`)
-
-1. Read existing `<workspace>/asset_lock.yaml` and `<workspace>/company_profile.yaml`.
-2. Proactively confirm with the user in one concise turn:
-   - **DLP mode**: continue existing locked `dlp_mode` (`preserve` / `redact` / `off`) or switch for this batch (especially if new work-node/sensitive items were detected);
-   - **OCR / Model selection**: if `NeedsOCR > 0` or a large delta batch triggers subagents, ask which OCR/extraction model to use;
-   - **Target format & new domains**: confirm whether to keep current `delivery_format` and whether new domains should be added.
-3. If the confirmed `dlp_mode` differs from `preserve`, re-run `pii_scanner.py --incremental --dlp-mode <chosen>`.
-
-## Step 3 — Extract Candidate Delta IRs
-
-Switch role to **Extractor** (`references/extractor-core.md` + `references/asset-ir-contract.md`).
-
-- Write newly extracted candidate Asset IRs into `<workspace>/staging/delta_ir/` (do **not** overwrite existing `assets/ir/` directly before BM25 reconciliation).
-- Append noise items to `<workspace>/staging/discard_ledger.jsonl`.
-
-## Step 4 — BM25 Against Existing Vault & Reconcile
-
-Switch role to **Reconciler** (`references/reconciler-core.md`).
+Read the current lock and company profile. Confirm DLP choice, output format, and any OCR or model choice with the user. Never weaken the approved policy. Use the chosen mode.
 
 ```bash
-python "${SKILL_DIR}/scripts/asset_bm25_index.py" --workspace "<workspace>" --mode delta-vs-vault
+python "${SKILL_DIR}/scripts/vault_update.py" --workspace "<workspace>" begin --input "<new_inbox>" --dlp-mode "<mode>"
 ```
 
-For each candidate in `staging/delta_ir/`:
-- **`CREATE`**: Move into `assets/ir/` with next sequential ID.
-- **`MERGE`**: Append new `evidence[]` and enriched details into the existing Asset IR in `assets/ir/`; remove candidate file.
-- **`SUPERSEDE`**: Move new IR into `assets/ir/` with `supersedes: [<old_id>]`; mark `<old_id>` as `status: deprecated`.
-- **`CONFLICT`**: Move new IR into `assets/ir/` with `status: conflicted`, cross-link `conflicts_with` on both sides, and surface to the user for decision.
+The command snapshots verified work and processes new hashes. Use its returned `draft` path for extraction, OCR, reports, and reconciliation. Resume an existing draft if present. Never cancel someone else's work. Report failed parsing and OCR, repair or document approved exclusions before preview.
 
-## Step 5 — Re-Validate & Re-Compile
+## 2. Propose changes
+
+Switch to Extractor using `references/extractor-core.md` and `references/asset-ir-contract.md`. Write each candidate with a new ID under `<draft>/staging/delta_ir/`. Leave supersedes and conflicts_with empty. Log noise with a reason in the draft discard ledger.
+
+Switch to Reconciler using `references/reconciler-core.md`.
 
 ```bash
-python "${SKILL_DIR}/scripts/validate_assets.py" --workspace "<workspace>" --stage final
-python "${SKILL_DIR}/scripts/compile_assets.py" --workspace "<workspace>" --format "<xlsx|markdown|both>"
+python "${SKILL_DIR}/scripts/asset_bm25_index.py" --workspace "<draft>" --mode delta-vs-vault
 ```
 
-Deliver a delta summary showing: new assets created, existing assets merged, obsolete assets deprecated, conflicts surfaced, and refreshed `.xlsx` / Markdown paths.
+Review both within-batch and new-to-existing pairs. Put one decision per candidate in `<draft>/plan.json`. Example:
+
+```json
+{"actions":[{"op":"SUPERSEDE","id":"FACT-2026-0005","target":"FACT-2026-0004","reason":"Approved new delivery policy"}]}
+```
+
+- CREATE adds a distinct card. MERGE appends evidence to the target and keeps its ID and text. SUPERSEDE retires the target. CONFLICT holds both for resolution. For two new conflicting cards, CREATE the first, then CONFLICT the second against it.
+- WITHDRAW takes a source ID and holds all citing cards. Only use for explicit withdrawals. REVIEW records a new review date and optionally a confirmed valid_until. DEPRECATE retires an active card. Always include a reason.
+
+## 3. Preview and commit
+
+```bash
+python "${SKILL_DIR}/scripts/vault_update.py" --workspace "<workspace>" preview --format "<target>"
+```
+
+Read `<draft>/validation/change_report.md`, summarize impacts, replacements and unresolved conflicts, and wait for the owner's decision. Re-preview after edits. Commit only the approved plan with the same format.
+
+```bash
+python "${SKILL_DIR}/scripts/vault_update.py" --workspace "<workspace>" commit --format "<target>"
+```
+
+Report the revision, affected IDs and selected outputs. Only share authorized deliverables. The private archive and internal ledger can contain sensitive data.
+
+## 4. History and recovery
+
+Use `vault_update.py --workspace "<workspace>" history` with optional `--version 000001`. To restore, use `begin --restore 000001` instead of intake. Preview and commit as above, reviewing any reactivated knowledge. Restoration creates a new version under current policy.

@@ -1,10 +1,11 @@
 # 星云智数科技有限公司 领域经验手册：`engineering/incident`
 
-> 由 `corp-asset-forge` 经 SHA-256 门禁验签编译（Gate: `00c1317c6666d034` · 密级上限: `L2_INTERNAL`）。
+> 由 `corp-asset-forge` 经 SHA-256 门禁验签编译（Gate: `00610a9c532e6759` · 密级上限: `L2_INTERNAL`）。
 
 ## [PITFALL-2026-0001] 大表 t_audit_log 同步执行 ADD INDEX 引发 27 分钟锁表中断
 
 - **类型**：`PITFALL` | **等级**：`Tier S` | **生效日期**：`2026-08-20` | **置信度**：`high`
+- **可引用至（含）** 未设置 · **建议复核日** 2028-08-19
 - **一句话结论**：超过 500 万行的审计表严禁直接执行同步 ADD INDEX，否则触发长时间写锁导致登录审批超时，须改用 gh-ost。
 
 ### 执行指引 / 核心内容

@@ -40,7 +40,11 @@ evidence:
 （生效前提、例外情况、防复发红线或反模式。）
 ```
 
-## Semantic Boundaries (Not Fully Catchable by Script)
+## Semantic Boundaries
+
+FACT quotes must cover measured values and units in the summary and body. Retain exclusions in the summary. Use distinctive topic tags for unresolved conflicts.
+
+Optional fields: `owner`, inclusive `valid_until`, `reviewed_on` (YYYY-MM-DD) and positive integer `review_cycle_days`. A review preserves `valid_from`.
 
 1. **`summary` must be standalone**: One crisp sentence (≤ 80 Chinese chars / 160 ASCII chars) usable directly as the Excel ledger's core takeaway cell and Markdown table preview.
 2. **Exact verbatim `quote`**: Must appear verbatim inside the cited `sanitized/` (or `normalized/`) file; copy straight from the file rather than retyping from memory.

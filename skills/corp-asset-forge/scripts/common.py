@@ -15,6 +15,17 @@ except ImportError:
     yaml = None
 
 
+def load_pymupdf():
+    """Keep PDF support optional and allow older installations using the fitz name."""
+    try:
+        import pymupdf
+    except ModuleNotFoundError as exc:
+        if exc.name != "pymupdf":
+            raise
+        import fitz as pymupdf
+    return pymupdf
+
+
 def ensure_utf8_stdio() -> None:
     """Prevent Windows GBK console encoding crashes on Chinese/UTF-8 output."""
     for stream in (sys.stdout, sys.stderr):

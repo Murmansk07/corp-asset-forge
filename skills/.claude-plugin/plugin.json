@@ -1,7 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "corp-asset-forge",
-  "description": "Industrial Agent Skill that turns messy local company files into verified Excel/Markdown/RAG & executable SKILL.md — offline-first, zero hallucination.",
+  "version": "1.2.0",
+  "description": "Offline-first enterprise knowledge curation with source verification, conflict review and Excel, Markdown, RAG and Skill exports.",
   "author": {
     "name": "Murmansk07",
     "email": "601904800@qq.com",

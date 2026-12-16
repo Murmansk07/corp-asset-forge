@@ -12,7 +12,7 @@ description: >
   SOPs/postmortems, deduplicate/audit knowledge files, or convert raw folders into
   structured xlsx or Markdown data asset records.
 metadata:
-  version: "1.0.0-mvp"
+  version: "1.2.0"
   standard: "agentskills/v1"
   python_min: "3.9"
 ---

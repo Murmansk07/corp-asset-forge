@@ -2,7 +2,7 @@
   "schema": "eval-scorecard/v1",
   "pack_id": "xingyun-saas-demo",
   "industry": "B2B SaaS / Enterprise Delivery",
-  "scored_at_utc": "2026-12-15T05:40:30Z",
+  "scored_at_utc": "2026-12-16T02:33:42Z",
   "overall_passed": true,
   "kpis": {
     "signal_recall_pct": 100.0,
@@ -69,7 +69,11 @@
         "matched": true
       }
     ],
-    "leaked_pii_tokens": [],
+    "leaked_pii_count": 0,
+    "scan_errors": [],
+    "pending_pairs": 1,
+    "resolved_pairs": 0,
+    "blocking_issues": [],
     "validator_status": "passed"
   }
 }

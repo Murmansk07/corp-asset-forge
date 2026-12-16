@@ -17,8 +17,10 @@ import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set
 
+from lifecycle import lifecycle
+from claim_checks import fact_errors
 from common import (
     ensure_utf8_stdio,
     load_jsonl,
@@ -36,7 +38,6 @@ VALID_CONFIDENTIALITY = {"L1_PUBLIC", "L2_INTERNAL", "L3_CONFIDENTIAL"}
 VALID_CONFIDENCE = {"high", "medium"}
 VALID_TIERS = {"S", "A"}
 ASSET_ID_RE = re.compile(r"^(FACT|DECISION|SOP|PITFALL|PLAYBOOK|ENTITY)-\d{4}-\d{4}$")
-DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 LOC_RE = re.compile(r"^(.+?)(?:#L(\d+)(?:-L?(\d+))?)?$")
 
 
@@ -45,6 +46,7 @@ def verify_evidence_item(
     idx: int,
     staging_dir: Path,
     manifest_by_id: Dict[str, Dict[str, Any]],
+    fingerprints: Optional[Dict[str, str]] = None,
 ) -> List[str]:
     errors: List[str] = []
     if not isinstance(ev, dict):
@@ -102,6 +104,15 @@ def verify_evidence_item(
             errors.append(f"evidence[{idx}]: location file '{rel_file}' does not exist")
         return errors
 
+    source_kind = next((kind for kind in ("sanitized", "normalized")
+                        if src_rec.get(f"{kind}_path") == rel_file), None)
+    if not source_kind or not target_path.is_file():
+        return errors + [f"evidence[{idx}]: location does not belong to {sid}"]
+    digest = sha256_file(target_path)
+    if digest != src_rec.get(f"{source_kind}_sha256"):
+        return errors + [f"evidence[{idx}]: {source_kind} SHA-256 mismatch for {sid}"]
+    if fingerprints is not None:
+        fingerprints[rel_file] = digest
     file_lines = target_path.read_text(encoding="utf-8").splitlines()
     if start_s:
         start_ln = int(start_s)
@@ -138,7 +149,7 @@ def verify_evidence_item(
     return errors
 
 
-def validate_workspace(workspace_dir: Path, stage: str) -> Dict[str, Any]:
+def validate_workspace(workspace_dir: Path, stage: str, *, write_report: bool = True) -> Dict[str, Any]:
     staging_dir = workspace_dir / "staging"
     ir_dir = workspace_dir / "assets" / "ir"
     val_dir = workspace_dir / "validation"
@@ -163,6 +174,8 @@ def validate_workspace(workspace_dir: Path, stage: str) -> Dict[str, Any]:
     domains_allowed: Optional[Set[str]] = None
     if lock_path.exists():
         lock_data = load_yaml_file(lock_path)
+        if type((lock_data.get("value_gate") or {}).get("block_overdue", False)) is not bool:
+            blocking_issues.append({"scope": "asset_lock.yaml", "error": "block_overdue must be boolean"})
         if lock_data.get("domains_allowed"):
             domains_allowed = set(str(x) for x in lock_data["domains_allowed"])
     elif stage == "final":
@@ -190,6 +203,7 @@ def validate_workspace(workspace_dir: Path, stage: str) -> Dict[str, Any]:
     parsed_assets: Dict[str, Dict[str, Any]] = {}
     ir_fingerprints: Dict[str, str] = {}
     cited_source_ids: Set[str] = set()
+    evidence_fingerprints: Dict[str, str] = {}
     total_evidence_items = 0
     grounded_evidence_items = 0
 
@@ -256,11 +270,10 @@ def validate_workspace(workspace_dir: Path, stage: str) -> Dict[str, Any]:
         if tier not in VALID_TIERS:
             blocking_issues.append({"scope": fpath.name, "error": f"Invalid value_tier '{tier}' (must be S or A)"})
 
-        valid_from = str(meta.get("valid_from") or "")
-        if not DATE_RE.match(valid_from):
-            blocking_issues.append(
-                {"scope": fpath.name, "error": f"Invalid valid_from '{valid_from}' (expected YYYY-MM-DD)"}
-            )
+        try:
+            lifecycle(meta)
+        except ValueError as exc:
+            blocking_issues.append({"scope": fpath.name, "error": str(exc)})
 
         title = str(meta.get("title") or "").strip()
         summary = str(meta.get("summary") or "").strip()
@@ -288,13 +301,22 @@ def validate_workspace(workspace_dir: Path, stage: str) -> Dict[str, Any]:
         else:
             for idx, ev in enumerate(evidence):
                 total_evidence_items += 1
-                ev_errs = verify_evidence_item(ev, idx, staging_dir, manifest_by_id)
+                ev_errs = verify_evidence_item(ev, idx, staging_dir, manifest_by_id, evidence_fingerprints)
                 if ev_errs:
                     for e in ev_errs:
                         blocking_issues.append({"scope": fpath.name, "error": e})
                 else:
                     grounded_evidence_items += 1
                     cited_source_ids.add(str(ev["source_id"]))
+
+            withdrawn = {ev.get("source_id") for ev in evidence if isinstance(ev, dict)
+                         and manifest_by_id.get(str(ev.get("source_id")), {}).get("withdrawn_at")}
+            if not withdrawn.issubset(meta.get("withdrawn_sources") or []):
+                blocking_issues.append({"scope": fpath.name, "error": "Withdrawn evidence requires a publication hold"})
+            if atype == "FACT":
+                quotes = [str(ev.get("quote", "")) for ev in evidence if isinstance(ev, dict)]
+                for message in fact_errors(summary, body, quotes):
+                    blocking_issues.append({"scope": fpath.name, "error": "CLAIM_REVIEW_REQUIRED: " + message})
 
         # Gate 3: DLP Zero-Leak Scan (blocking in 'redact' mode; advisory-only when user enables preserve/no-redaction)
         pii_hits = scan_text_for_pii(raw_text, profile_data=profile_data)
@@ -337,10 +359,10 @@ def validate_workspace(workspace_dir: Path, stage: str) -> Dict[str, Any]:
                             {"scope": aid, "warning": f"Forward reference in {field}: '{ref_s}' not yet authored"}
                         )
                 elif field == "supersedes" and parsed_assets[ref_s].get("status") != "deprecated":
-                    warnings.append(
+                    blocking_issues.append(
                         {
                             "scope": aid,
-                            "warning": f"supersedes '{ref_s}', but '{ref_s}' status is '{parsed_assets[ref_s].get('status')}' (expected deprecated)",
+                            "error": f"supersedes '{ref_s}', but '{ref_s}' status is '{parsed_assets[ref_s].get('status')}' (expected deprecated)",
                         }
                     )
 
@@ -348,21 +370,37 @@ def validate_workspace(workspace_dir: Path, stage: str) -> Dict[str, Any]:
     discard_path = staging_dir / "discard_ledger.jsonl"
     discard_items = load_jsonl(discard_path)
     discarded_source_ids: Set[str] = set()
+    manual_exclusions: Set[str] = set()
     for item in discard_items:
         if item.get("_parse_error"):
             blocking_issues.append(
                 {"scope": "discard_ledger.jsonl", "error": f"Invalid JSON at line {item['_line']}"}
             )
             continue
-        if item.get("source_id"):
-            discarded_source_ids.add(str(item["source_id"]))
+        if item.get("source_id") and str(item.get("reason") or "").strip():
+            sid = str(item["source_id"])
+            discarded_source_ids.add(sid)
+            if item.get("category") == "manual_exclusion":
+                manual_exclusions.add(sid)
+
+    pending = []
+    for sid, src in manifest_by_id.items():
+        if sid in manual_exclusions and sid not in cited_source_ids:
+            continue
+        if (src.get("normalize_error") or not src.get("normalized_path")
+                or not (staging_dir / src["normalized_path"]).is_file()):
+            pending.append(f"{sid} (normalization incomplete)")
+        elif src.get("needs_ocr") or sid in manifest.get("ocr_needed_sources", []):
+            pending.append(f"{sid} (OCR pending)")
+    if stage == "final" and pending:
+        blocking_issues.append({"scope": "source_accounting", "error":
+                                f"Retry processing or record manual_exclusion with reason: {pending}"})
 
     unaccounted_sources = sorted(
         [
             sid
-            for sid, rec in manifest_by_id.items()
-            if rec.get("normalized_path")
-            and sid not in cited_source_ids
+            for sid in manifest_by_id
+            if sid not in cited_source_ids
             and sid not in discarded_source_ids
         ]
     )
@@ -371,7 +409,7 @@ def validate_workspace(workspace_dir: Path, stage: str) -> Dict[str, Any]:
             {
                 "scope": "source_accounting",
                 "error": (
-                    f"{len(unaccounted_sources)} normalized source(s) neither cited in assets/ir/ "
+                    f"{len(unaccounted_sources)} active source(s) neither cited in assets/ir/ "
                     f"nor logged in staging/discard_ledger.jsonl: {unaccounted_sources}"
                 ),
             }
@@ -430,20 +468,24 @@ def validate_workspace(workspace_dir: Path, stage: str) -> Dict[str, Any]:
             "cited_sources_count": len(cited_source_ids),
             "discarded_sources_count": len(discarded_source_ids),
             "unaccounted_sources_count": len(unaccounted_sources),
+            "pending_sources_count": len(pending),
             "blocking_errors": len(blocking_issues),
             "warnings": len(warnings),
         },
         "lock_sha256": sha256_file(lock_path) if lock_path.exists() else None,
+        "manifest_sha256": sha256_file(manifest_path) if manifest_path.exists() else None,
         "human_approval_sha256": approval_hash,
         "human_resolutions_sha256": resolutions_hash,
         "discard_ledger_sha256": sha256_file(discard_path) if discard_path.exists() else None,
         "ir_fingerprints": ir_fingerprints,
+        "evidence_fingerprints": evidence_fingerprints,
         "blocking_issues": blocking_issues,
         "warnings": warnings,
     }
 
     report_path = val_dir / "asset_gate_report.json"
-    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    if write_report:
+        report_path.write_bytes(json.dumps(report, ensure_ascii=False, indent=2).encode("utf-8"))
     return report
 
 

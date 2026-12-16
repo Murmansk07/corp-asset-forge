@@ -5,8 +5,12 @@ source_sha256: 3e11b09a48089ce151b09c9054a595da9fcb9c3531822f9e7e11e67b96914486
 parser: python-docx
 version_role: superseded_draft
 superseded_by: SRC-008
+needs_ocr: false
 mtime_utc: '2026-12-15T03:49:06Z'
+dlp_mode: redact
 pii_redacted_count: 0
+pii_audited_count: 0
+pseudonymized_count: 0
 l3_advisory_keywords: []
 ---
 

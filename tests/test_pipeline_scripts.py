@@ -7,6 +7,8 @@ Run with:
 from __future__ import annotations
 
 import csv
+import contextlib
+import io
 import json
 import os
 import shutil
@@ -243,7 +245,7 @@ class TestCorpAssetForgePipeline(unittest.TestCase):
 
     # 10. Scanned/blank PDF flagged with needs_ocr=True
     def test_10_normalize_scanned_pdf_flags_needs_ocr(self) -> None:
-        import fitz  # type: ignore
+        fitz = common.load_pymupdf()
 
         pdf_path = self.inbox / "扫描合同.pdf"
         doc = fitz.open()
@@ -790,7 +792,7 @@ class TestCorpAssetForgePipeline(unittest.TestCase):
 
     # 26. Scanned PDF render PNG + OCR text splice back into normalized/ + re-sanitize
     def test_26_extract_pdf_pages_and_apply_ocr(self) -> None:
-        import fitz  # type: ignore
+        fitz = common.load_pymupdf()
 
         pdf_path = self.inbox / "扫描制度.pdf"
         doc = fitz.open()
@@ -848,8 +850,10 @@ class TestCorpAssetForgePipeline(unittest.TestCase):
         for rel in ("workflows/onboard-company.md", "workflows/audit-and-evolve.md"):
             p = tmp_skill / rel
             p.write_text(p.read_text(encoding="utf-8") + dup_para, encoding="utf-8")
-        rc = prompt_audit.audit_skill(tmp_skill)
+        with contextlib.redirect_stdout(io.StringIO()) as diagnostic:
+            rc = prompt_audit.audit_skill(tmp_skill)
         self.assertEqual(rc, 1)
+        self.assertIn("Duplicate rule paragraph", diagnostic.getvalue())
 
     # 29. Preserve raw mode (--dlp-mode preserve / block_unmasked_pii=false) retains all work-node info verbatim
     def test_29_preserve_raw_no_redaction_mode(self) -> None:

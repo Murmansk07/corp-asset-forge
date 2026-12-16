@@ -1,35 +1,34 @@
-# Route: Audit & Evolve (Vault Health, Freshness & Business-Skill Compilation)
+# Audit freshness, maintain policies and compile
 
-Use this route when `<workspace>/assets/ir/` already holds verified enterprise assets and the user wants to audit freshness, prune/deprecate stale items, resolve overdue conflicts, or compile mature domains into RAG JSONL or an executable company `SKILL.md`.
-
-## Step 1 — Run Vault Health & Readiness Audit
+## 1. Inspect
 
 ```bash
 python "${SKILL_DIR}/scripts/audit_vault.py" --workspace "<workspace>"
 ```
 
-Read `<workspace>/validation/vault_health_report.md` and summarize:
-- Freshness rate (`freshness_rate_pct`) and stale items past `review_cycle_days`.
-- Overdue `conflicted` pairs awaiting owner resolution.
-- Orphan assets (single source, no graph edges).
-- Domains flagged `ready_for_business_skill` (`≥ 2` active high-confidence non-L3 assets with `SOP`/`PITFALL`/`PLAYBOOK`).
+Read `validation/vault_health_report.md`. Report overdue reviews by owner, held assets, upcoming expiry, conflicts, isolated cards and recommended domains. An explicit valid_until is inclusive. Overdue review blocks publication only if value_gate.block_overdue is enabled.
 
-## Step 2 — Owner Action Plan (`⛔ BLOCKING`)
+## 2. Obtain decisions
 
-Present concrete actions to the user and wait for explicit approval:
-1. Which stale assets to **deprecate** (`status: deprecated`), **keep & refresh `valid_from`**, or **re-verify against new files**.
-2. Resolve pending conflicts (via `review_ui/server.py --mode conflicts`, Excel roundtrip `sync_from_xlsx.py`, or chat confirmation).
-3. Select compilation target(s): `xlsx`, `markdown`, `both`, `rag-jsonl`, `business-skill`, or `all`, confirm confidentiality ceiling (`L2_INTERNAL` vs `L3_CONFIDENTIAL`), confirm DLP mode (`preserve` raw work-node info vs `redact`), and confirm which model to use if re-extracting stale files.
+Confirm the actions, DLP, format, confidentiality ceiling and model if extraction is needed. Keep original valid_from when reviewing. For a history-only request, use `vault_update.py --workspace "<workspace>" history` with optional `--version 000001` and stop.
 
-## Step 3 — Apply Approved Governance Edits
+## 3. Stage governance edits
 
-- Update approved `status` / `valid_from` / `related_assets` edits directly in `assets/ir/*.md` (never alter `evidence[]` quotes without verified source re-ingestion).
+For approved edits use `vault_update.py --workspace "<workspace>" begin` without an inbox, or `begin --restore 000001` for an approved restore preview. Work on the returned draft. Excel sync or the conflict review UI should target this draft. For review, expiry extension, retirement or source withdrawal, edit draft plan.json, for example:
 
-## Step 4 — Re-Validate SHA-256 Gate & Compile
+```json
+{"actions":[{"op":"REVIEW","id":"SOP-2026-0001","reason":"Owner verified current procedure","valid_until":"2027-06-30"}]}
+```
+
+DEPRECATE takes an active asset ID, WITHDRAW takes a source ID. Both require a reason. Run `vault_update.py --workspace "<workspace>" preview --format "<target>"`. Present draft validation/change_report.md, including reactivated and impacted cards, for confirmation. On approval run the same command with `commit` replacing `preview`.
+
+## 4. Compile only
+
+When no edits are needed, or for a specific domain or stricter ceiling, run:
 
 ```bash
 python "${SKILL_DIR}/scripts/validate_assets.py" --workspace "<workspace>" --stage final
-python "${SKILL_DIR}/scripts/compile_assets.py" --workspace "<workspace>" --format "<target>" --max-confidentiality "<L2_INTERNAL|L3_CONFIDENTIAL>"
+python "${SKILL_DIR}/scripts/compile_assets.py" --workspace "<workspace>" --format "<target>" --max-confidentiality "<level>"
 ```
 
-Deliver the updated health report and paths to newly compiled deliverables (including any generated `<workspace>/output/business_skills/<company>-playbook-skill/SKILL.md`).
+Respect the stricter of requested and locked levels. Only provide selected deliverables. Excel and Markdown include full internal history.

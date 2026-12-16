@@ -3,14 +3,14 @@
 # Corp Asset Forge
 
 **工业级跨平台企业数据沉淀与经验积累 Agent Skill 套件**  
-将杂乱无章的多格式企业资料，转化为**100% 可溯源、策略可配、可双向协同、可自动编译为企业专属 AI 技能**的结构化数据资产。
+将杂乱无章的多格式企业资料，转化为**可核查引文、策略可配、可双向协同、可自动编译为企业专属 AI 技能**的结构化数据资产。
 
 [English](README.md) | [简体中文](README_CN.md)
 
 [![CI](https://github.com/Murmansk07/corp-asset-forge/actions/workflows/ci.yml/badge.svg)](https://github.com/Murmansk07/corp-asset-forge/actions/workflows/ci.yml)
 [![Agent Skills](https://img.shields.io/badge/Agent_Skills-v1_Standard-1b365d?style=flat-square)](skills/corp-asset-forge/SKILL.md)
 [![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?style=flat-square&logo=python&logoColor=white)](requirements.txt)
-[![Tests](https://img.shields.io/badge/Tests-29%2F29_Passing-15803d?style=flat-square)](tests/test_pipeline_scripts.py)
+[![Tests](https://img.shields.io/badge/Tests-60%2F60_Passing-15803d?style=flat-square)](tests/)
 [![License](https://img.shields.io/badge/License-MIT-475569?style=flat-square)](LICENSE)
 [![Compatible](https://img.shields.io/badge/Hosts-Claude_Code_%7C_Cursor_%7C_Antigravity_%7C_Codex-2563eb?style=flat-square)](#快速安装与跨平台挂载)
 
@@ -175,11 +175,27 @@ pip install -r requirements.txt
 
 ---
 
+## v1.2 增量更新与版本管理
+
+将新资料放入独立草稿，对比新旧口径，再由负责人确认变更。提交后保留版本历史、关联影响和审核理由。历史版本可恢复为新版本，按当前策略重新编译。
+
+- 试试这条指令：“把这批资料增量更新到现有知识库，先列出哪些口径会失效、影响哪些手册，等我确认后再发布。”
+- 时效管理支持负责人、复核日期、有效截止日和未来 30 天到期提醒。明确过期和撤回的内容会暂停发布。
+- 查看 [增量更新流程](skills/corp-asset-forge/workflows/incremental-ingest.md) 和 [回归测试](tests/test_vault_update.py)。历史和草稿在私有目录 `.vault/` 中，旧库首次使用时自动创建基线版本。
+
+## v1.1 发布与升级
+
+- **升级已有工作区**　先用 `validate_assets.py --workspace <工作区> --stage final` 重新终检，再编译。旧报告缺少来源清单和证据文件指纹。解析失败或待 OCR 的文件需要补处理，人工批准跳过时在弃置账本记录 `source_id`、`category: manual_exclusion` 和原因 `reason`。
+- **维护事实**　事实卡的常见数值、单位和例外条件须有引文支持。Excel 修改关键数字或条件会要求复核，整次回流暂停，保留原卡。复核后同时更新证据、正文和结论。规则检查不能替代业务语义审核。
+- **选择交付物**　RAG 和业务 Skill 执行最低价值等级、业务域和密级限制，命令行与锁文件取更严格的密级。Excel 和 Markdown 是完整内部台账。只分发本次指定产物。旧 Skill 保存在工作区 `staging/previous_packages/`，沿用原密级管理。
+- **增量与检索**　增量扫描同时检查新旧资料和同批新资料。给冲突卡填写有区分度的主题标签。检索匹配待裁决标签返回 `[PENDING]`，无有效匹配返回 `[EMPTY]`，两种情况都应交由业务人员确认。
+- **理解示例评分**　上表只评估已有示例工作区。13/13 表示引文匹配。冲突检出统计包括已记录裁决的配对。敏感信息指标检查预置样本在资产卡、文本产物及 Excel 单元格中是否出现。终检失败会使综合评分失败。
+
 ## 安全、隐私与六道物理门禁
 
 1. **离线优先、零云端数据库依赖**：全部解析、DLP、BM25 查重、Web 审核台与编译均在本地运行。
 2. **三档可配 DLP（先询问再执行）**：支持 `preserve`（**不脱敏，100% 保留每个工作节点原始联系与配置信息**，仅作审计提醒）、`redact`（自动脱敏 + Profile 白名单 + `.secrets/entity_vault_map.json` 可逆客户假名化）与 `off` 三档切换。
-3. **原文溯源防幻觉回查**：`validate_assets.py` 逐条回查归一化源文件的 SHA-256、行号区间与原文摘录，捏造结论触发 `HALLUCINATION_BLOCK`。
+3. **原文溯源防幻觉回查**：`validate_assets.py` 逐条回查归一化源文件的 SHA-256、行号区间与原文摘录，原文摘录无法匹配时触发 `HALLUCINATION_BLOCK`。
 4. **人类回执物理防代签**：Web 审核台与 Excel 同步器独立签发带 SHA-256 校验码的 `human_approval.json` / `human_resolutions.json`，篡改触发 `RECEIPT_TAMPER_BLOCK`。
 5. **只读证据保护**：Excel 往返同步严禁手工改写 `证据溯源明细` 表，防止绕过溯源校验。
 6. **SHA-256 指纹锁死编译**：`compile_assets.py` 编译前重算磁盘上全部 IR 文件哈希，终检通过后哪怕改动 1 个字节未重检即硬拒编译；RAG 与业务 Skill 默认按 `L2_INTERNAL` 截断，防止 `L3_CONFIDENTIAL` 涉密底线外泄。
@@ -189,7 +205,7 @@ pip install -r requirements.txt
 ## 常用开发与自检命令
 
 ```bash
-# 1. 运行全量 29 项自动化单元与集成测试（纯离线，~4.5s）
+# 1. 运行全量 60 项自动化单元与集成测试（纯离线）
 python -m unittest discover -s tests -v
 
 # 2. 运行 Prompt Ops CI（Token 预算 + 相对链接 + 跨文件重复规则检测）

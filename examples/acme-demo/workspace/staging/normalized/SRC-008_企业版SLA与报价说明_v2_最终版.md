@@ -5,6 +5,7 @@ source_sha256: 7cb859bf18ca47ab9a9987cd9ce97cac1f914013351b27cde9b5809a4f1c1bf2
 parser: python-docx
 version_role: latest
 superseded_by: null
+needs_ocr: false
 mtime_utc: '2026-12-15T03:49:06Z'
 ---
 

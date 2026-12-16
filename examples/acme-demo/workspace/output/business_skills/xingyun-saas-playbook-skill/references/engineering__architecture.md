@@ -1,10 +1,11 @@
 # 星云智数科技有限公司 领域经验手册：`engineering/architecture`
 
-> 由 `corp-asset-forge` 经 SHA-256 门禁验签编译（Gate: `00c1317c6666d034` · 密级上限: `L2_INTERNAL`）。
+> 由 `corp-asset-forge` 经 SHA-256 门禁验签编译（Gate: `00610a9c532e6759` · 密级上限: `L2_INTERNAL`）。
 
 ## [DECISION-2026-0001] ADR-2026-04：审计日志与事件总线采用 Kafka KRaft，否决 RabbitMQ
 
 - **类型**：`DECISION` | **等级**：`Tier S` | **生效日期**：`2026-06-18` | **置信度**：`high`
+- **可引用至（含）** 未设置 · **建议复核日** 2027-06-18
 - **一句话结论**：审计日志总线统一选型 Apache Kafka（KRaft 无 ZK 模式）以支撑 8 万/秒峰值与 7 天回溯，否决 RabbitMQ。
 
 ### 执行指引 / 核心内容

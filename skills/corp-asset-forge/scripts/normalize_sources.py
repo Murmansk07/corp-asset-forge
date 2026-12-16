@@ -29,6 +29,7 @@ from common import (
     dump_yaml_frontmatter,
     ensure_utf8_stdio,
     hamming_distance,
+    load_pymupdf,
     read_text_auto,
     safe_filename,
     sha256_file,
@@ -371,6 +372,18 @@ def parse_docx(path: Path) -> Tuple[str, str]:
 
 
 def parse_pptx(path: Path) -> Tuple[str, str]:
+    # Some exporters omit package metadata or slide-to-notes relationships.
+    # Only infer notes by filename when the entire deck lacks notes relations.
+    with zipfile.ZipFile(path) as package:
+        names = set(package.namelist())
+        if "[Content_Types].xml" not in names:
+            return _parse_pptx_xml(path)
+        has_notes = any(n.startswith("ppt/notesSlides/notesSlide") for n in names)
+        if has_notes and not any(
+            b"/notesSlide" in package.read(n)
+            for n in names if n.startswith("ppt/slides/_rels/") and n.endswith(".rels")
+        ):
+            return _parse_pptx_xml(path)
     try:
         from pptx import Presentation  # type: ignore
 
@@ -394,8 +407,10 @@ def parse_pptx(path: Path) -> Tuple[str, str]:
             slides_md.append("\n".join(lines))
         return "\n\n".join(slides_md), "python-pptx"
     except ImportError:
-        pass
+        return _parse_pptx_xml(path)
 
+
+def _parse_pptx_xml(path: Path) -> Tuple[str, str]:
     slides_md = []
     with zipfile.ZipFile(path, "r") as zf:
         names = zf.namelist()
@@ -505,7 +520,7 @@ def parse_pdf(path: Path) -> Tuple[str, str, bool]:
         pypdf_err = str(exc)
 
     try:
-        import fitz  # type: ignore
+        fitz = load_pymupdf()
 
         doc = fitz.open(str(path))
         pages = []
@@ -639,7 +654,7 @@ def normalize_workspace(workspace_dir: Path, incremental: bool = False) -> Dict[
     for src in manifest.get("sources", []):
         if src.get("status") != "active":
             continue
-        if incremental and not src.get("is_new_batch", True) and src.get("normalized_path"):
+        if incremental and not src.get("is_new_batch", True) and src.get("normalized_path") and not src.get("normalize_error"):
             continue
         try:
             body_text, parser_used, needs_ocr = normalize_one(src)
@@ -662,6 +677,7 @@ def normalize_workspace(workspace_dir: Path, incremental: bool = False) -> Dict[
             full_doc = dump_yaml_frontmatter(meta) + "\n" + body_text + "\n"
             out_path.write_text(full_doc, encoding="utf-8")
 
+            src.pop("normalize_error", None)
             src["parser"] = parser_used
             src["needs_ocr"] = needs_ocr
             src["normalized_path"] = f"normalized/{out_name}"
@@ -701,7 +717,9 @@ def normalize_workspace(workspace_dir: Path, incremental: bool = False) -> Dict[
 
     manifest["near_duplicates"] = near_duplicates
     manifest["failed_normalizations"] = failed_sources
-    manifest["ocr_needed_sources"] = ocr_needed_sources
+    manifest["ocr_needed_sources"] = [
+        s["source_id"] for s in manifest["sources"] if s.get("status") == "active" and s.get("needs_ocr")
+    ]
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
 
     report = {

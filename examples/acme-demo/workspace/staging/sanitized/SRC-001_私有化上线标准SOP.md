@@ -1,12 +1,16 @@
 ---
 source_id: SRC-001
 original_path: 交付记录/私有化上线标准SOP.md
-source_sha256: 94f0eddbe7c02b1c87e0df39e2ab7d4c03997645db6dd64db6bf1015ec4cffe2
+source_sha256: a0964619b801ccdc763ca8212352bf19b1449e7c4fb98869ac4793e5669583f0
 parser: plain_text(utf-8-sig)
 version_role: standalone
 superseded_by: null
-mtime_utc: '2026-12-15T03:49:06Z'
+needs_ocr: false
+mtime_utc: '2026-12-16T02:04:54Z'
+dlp_mode: redact
 pii_redacted_count: 0
+pii_audited_count: 0
+pseudonymized_count: 0
 l3_advisory_keywords: []
 ---
 

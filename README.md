@@ -2,14 +2,14 @@
 
 # Corp Asset Forge
 
-**Industrial Agent Skill that turns messy local company files into verified Excel / Markdown / RAG & executable `SKILL.md` — offline-first, zero hallucination.**
+**Industrial Agent Skill that turns messy local company files into verified Excel / Markdown / RAG & executable `SKILL.md` — offline-first, with evidence checks.**
 
 [English](README.md) | [简体中文](README_CN.md)
 
 [![CI](https://github.com/Murmansk07/corp-asset-forge/actions/workflows/ci.yml/badge.svg)](https://github.com/Murmansk07/corp-asset-forge/actions/workflows/ci.yml)
 [![Agent Skills](https://img.shields.io/badge/Agent_Skills-v1_Standard-1b365d?style=flat-square)](skills/corp-asset-forge/SKILL.md)
 [![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?style=flat-square&logo=python&logoColor=white)](requirements.txt)
-[![Tests](https://img.shields.io/badge/Tests-29%2F29_Passing-15803d?style=flat-square)](tests/test_pipeline_scripts.py)
+[![Tests](https://img.shields.io/badge/Tests-60%2F60_Passing-15803d?style=flat-square)](tests/)
 [![License](https://img.shields.io/badge/License-MIT-475569?style=flat-square)](LICENSE)
 [![Hosts](https://img.shields.io/badge/Hosts-Claude_Code_%7C_Cursor_%7C_Antigravity_%7C_Codex-2563eb?style=flat-square)](#quick-install)
 
@@ -175,6 +175,22 @@ The repository includes a full messy enterprise dataset (11 mixed files: version
 
 ---
 
+## v1.2 incremental updates and version history
+
+Stage changes in a private draft, inspect their impact and publish a verified revision. A restore creates a new revision under the current policy. The audit shows owners, review deadlines and upcoming expirations. Expired and withdrawn cards are withheld from new RAG and Skill releases.
+
+Use `vault_update.py --workspace <workspace> begin --input <inbox>`, curate candidate cards and decisions in the returned draft, then run `preview` and `commit` with the same output format. Use `history` to list revisions and `begin --restore 000001` to stage a restore. Keep `.vault/` private.
+
+[Workflow](skills/corp-asset-forge/workflows/incremental-ingest.md) · [Regression tests](tests/test_vault_update.py)
+
+## Upgrading to v1.1
+
+- Run `validate_assets.py --workspace <workspace> --stage final` before recompiling existing workspaces. Older reports lack manifest and evidence fingerprints. Retry failed parsing or pending OCR. Log an approved skip with `source_id`, category `manual_exclusion` and a nonempty `reason` in the discard ledger.
+- FACT checks cover common quantities, units and exclusions. Excel edits to key numbers or scope terms pause the entire sync. Review evidence, body and summary together. Semantic review still belongs to the owner.
+- RAG and business Skills enforce the tier floor, domain and stricter of the requested and locked confidentiality ceilings. Excel and Markdown contain the complete internal audit record. Distribute only the requested artifacts. Keep old Skill builds in `staging/previous_packages/` private.
+- Incremental scans include new-to-new pairs. Give conflict cards distinctive topic tags. Escalate `[PENDING]` tag matches and `[EMPTY]` queries to a business owner.
+- The table above measures the included workspace. Grounding measures quote matches. Conflict recall includes recorded resolutions. The leak check searches for planted tokens in cards, text artifacts and Excel cells. A failed final gate fails the scorecard.
+
 ## Six Physical Security & Integrity Gates
 
 1. **Offline-First, Zero Cloud Vector DB**: All parsing, DLP, BM25 indexing, Web review UI, and compilation execute locally.
@@ -195,7 +211,7 @@ corp-asset-forge/
 ├── LICENSE                                 # MIT License
 ├── requirements.txt                        # Lightweight optional Python deps
 ├── .claude-plugin/marketplace.json         # Claude Code Marketplace manifest
-├── .github/workflows/ci.yml                # Automated cross-OS CI (29 tests + Prompt Ops CI)
+├── .github/workflows/ci.yml                # Automated cross-OS CI (60 tests + Prompt Ops CI)
 ├── docs/assets/                            # High-DPI visual showcase screenshots
 ├── skills/
 │   ├── .claude-plugin/plugin.json          # Plugin manifest
@@ -206,7 +222,7 @@ corp-asset-forge/
 │       ├── templates/                      # [L4] Profile/Lock templates + 5 industry seed YAMLs
 │       └── scripts/                        # [L5] 12 deterministic Python 3.9+ scripts + Web Review UI
 ├── evals/                                  # 3-industry golden dirty datasets + 5-KPI eval scorer
-├── tests/test_pipeline_scripts.py          # 29 offline unit & end-to-end integration tests
+├── tests/                                  # 60 offline unit & end-to-end integration tests
 └── examples/acme-demo/                     # Checked-in multi-format messy demo & 4-target outputs
 ```
 
@@ -215,7 +231,7 @@ corp-asset-forge/
 ## Verification & CLI Commands
 
 ```bash
-# 1. Run all 29 offline unit & integration tests (~4.5s)
+# 1. Run all 60 offline unit & integration tests
 python -m unittest discover -s tests -v
 
 # 2. Run Prompt Ops CI (token budgets, dead links, duplicate rule ownership)

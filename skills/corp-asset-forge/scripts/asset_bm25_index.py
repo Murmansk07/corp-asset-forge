@@ -8,8 +8,9 @@ import math
 import re
 from collections import Counter
 from datetime import datetime, timezone
+from itertools import combinations
 from pathlib import Path
-from typing import Any, Dict, List, Set, Tuple
+from typing import Any, Dict, List, Set
 
 from common import ensure_utf8_stdio, parse_frontmatter, tokenize_mixed
 
@@ -159,30 +160,26 @@ def run_audit(workspace_dir: Path, mode: str, top_k: int, threshold: float) -> D
     vault_docs = load_ir_docs(ir_dir)
     candidates: List[Dict[str, Any]] = []
 
-    if mode == "self-audit":
-        index = BM25Index(vault_docs)
-        for i in range(len(vault_docs)):
-            for j in range(i + 1, len(vault_docs)):
-                a, b = vault_docs[i], vault_docs[j]
-                s_ab = index.score_pair(a["tokens"], b)
-                s_ba = index.score_pair(b["tokens"], a)
-                sim = (s_ab + s_ba) / 2.0
-                info = pair_analysis(a, b, sim)
-                if info["combined_score"] >= threshold or info["numeric_divergence"]:
-                    candidates.append(info)
-    else:
-        delta_docs = load_ir_docs(delta_dir)
-        index = BM25Index(vault_docs + delta_docs)
-        for d in delta_docs:
-            scored: List[Tuple[float, Dict[str, Any]]] = []
-            for v in vault_docs:
-                sim = (index.score_pair(d["tokens"], v) + index.score_pair(v["tokens"], d)) / 2.0
-                info = pair_analysis(d, v, sim)
-                if info["combined_score"] >= threshold or info["numeric_divergence"]:
-                    scored.append((info["combined_score"], info))
-            scored.sort(key=lambda x: x[0], reverse=True)
-            for _, info in scored[:top_k]:
-                candidates.append(info)
+    delta_docs = load_ir_docs(delta_dir) if mode == "delta-vs-vault" else []
+    index = BM25Index(vault_docs + delta_docs)
+
+    def compare(a, b):
+        sim = (index.score_pair(a["tokens"], b) + index.score_pair(b["tokens"], a)) / 2.0
+        info = pair_analysis(a, b, sim)
+        if info["combined_score"] >= threshold or info["numeric_divergence"]:
+            return info
+        return None
+
+    # Every within-batch pair is considered exactly once, outside historical top-k.
+    batch = vault_docs if mode == "self-audit" else delta_docs
+    for a, b in combinations(batch, 2):
+        info = compare(a, b)
+        if info:
+            candidates.append(info)
+    for d in delta_docs:
+        scored = [match for v in vault_docs if (match := compare(d, v))]
+        scored.sort(key=lambda item: item["combined_score"], reverse=True)
+        candidates.extend(scored[:top_k])
 
     candidates.sort(key=lambda c: (c["numeric_divergence"], c["combined_score"]), reverse=True)
     report = {
@@ -190,6 +187,7 @@ def run_audit(workspace_dir: Path, mode: str, top_k: int, threshold: float) -> D
         "generated_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "mode": mode,
         "vault_asset_count": len(vault_docs),
+        "delta_asset_count": len(delta_docs),
         "flagged_pair_count": len(candidates),
         "candidates": candidates,
     }

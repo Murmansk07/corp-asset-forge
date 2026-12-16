@@ -1,6 +1,11 @@
 {
-  "generated_at_utc": "2026-12-15T03:49:08Z",
+  "generated_at_utc": "2026-12-16T02:09:08Z",
+  "dlp_mode": "redact",
+  "profile_used": null,
+  "pseudonymization_enabled": false,
+  "total_pii_detected": 4,
   "total_pii_redacted": 4,
+  "total_pseudonymized_mentions": 0,
   "by_type": {
     "API_SECRET": 1,
     "CN_ID_CARD": 1,
@@ -14,7 +19,8 @@
       "hit_count": 1,
       "hit_types": [
         "API_SECRET"
-      ]
+      ],
+      "pseudonymized_count": 0
     },
     {
       "source_id": "SRC-005",
@@ -24,7 +30,8 @@
         "CN_ID_CARD",
         "CN_MOBILE",
         "DB_URI"
-      ]
+      ],
+      "pseudonymized_count": 0
     }
   ],
   "l3_advisory_files": [

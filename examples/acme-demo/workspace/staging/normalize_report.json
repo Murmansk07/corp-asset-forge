@@ -1,8 +1,10 @@
 {
-  "generated_at_utc": "2026-12-15T03:49:08Z",
+  "generated_at_utc": "2026-12-16T02:09:08Z",
   "processed_count": 9,
   "failed_count": 0,
+  "ocr_needed_count": 0,
   "near_duplicates_detected": 0,
   "failed_sources": [],
+  "ocr_needed_sources": [],
   "near_duplicates": []
 }

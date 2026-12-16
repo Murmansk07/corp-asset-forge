@@ -17,6 +17,7 @@ domains_allowed:
   - "ops/governance"
 
 value_gate:
+  block_overdue: false            # true 暂停发布超期未复核的知识，false 只提醒
   min_tier_to_publish: "A"         # S | A
   require_verbatim_evidence: true
 

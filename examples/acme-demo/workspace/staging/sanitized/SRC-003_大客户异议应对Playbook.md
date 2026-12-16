@@ -1,12 +1,16 @@
 ---
 source_id: SRC-003
 original_path: 销售打法/大客户异议应对Playbook.md
-source_sha256: 5db80a067147dc69f606daab70b08ddcdf89d608859e901d6690b534b03cbde8
+source_sha256: 540a9d2925b4251050f7e9c30846b525007ba28547dfd850c2b99d5241dab130
 parser: plain_text(utf-8-sig)
 version_role: standalone
 superseded_by: null
-mtime_utc: '2026-12-15T03:49:06Z'
+needs_ocr: false
+mtime_utc: '2026-12-16T02:04:54Z'
+dlp_mode: redact
 pii_redacted_count: 0
+pii_audited_count: 0
+pseudonymized_count: 0
 l3_advisory_keywords: []
 ---
 

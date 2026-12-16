@@ -109,7 +109,7 @@ Enforces schema compliance, verbatim provenance grounding, zero unmasked PII, li
 ### Step 7b — Fingerprint-Verified Compilation
 
 ```bash
-python "${SKILL_DIR}/scripts/compile_assets.py" --workspace "<workspace>" --format "<xlsx|markdown|both>"
+python "${SKILL_DIR}/scripts/compile_assets.py" --workspace "<workspace>" --format "<target>"
 ```
 
 Recomputes live SHA-256 digests of all IR files before exporting; refuses to run if stale or unverified.

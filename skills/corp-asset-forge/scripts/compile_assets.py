@@ -10,11 +10,14 @@ import argparse
 import json
 import re
 import sys
+import tempfile
+import uuid
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
+from lifecycle import LABELS, dependency_holds, lifecycle, publication_state
 from common import (
     ensure_utf8_stdio,
     load_jsonl,
@@ -90,13 +93,23 @@ def verify_sha256_gate(workspace_dir: Path) -> Dict[str, Any]:
         )
 
     lock_path = workspace_dir / "asset_lock.yaml"
-    if report.get("lock_sha256") and lock_path.exists():
-        if sha256_file(lock_path) != report["lock_sha256"]:
+    if report.get("lock_sha256"):
+        if not lock_path.is_file() or sha256_file(lock_path) != report["lock_sha256"]:
             sys.exit(
                 "[BLOCKED] asset_lock.yaml changed after final validation!\n"
                 "          Re-run validate_assets.py --stage final to verify lock compliance."
             )
 
+    manifest = workspace_dir / "staging" / "source_manifest.json"
+    if not manifest.is_file() or sha256_file(manifest) != report.get("manifest_sha256"):
+        sys.exit("[BLOCKED] Source manifest missing, changed or unstamped. Re-run final validation.")
+    for rel, digest in report["evidence_fingerprints"].items():
+        source = workspace_dir / "staging" / rel
+        if not source.is_file() or sha256_file(source) != digest:
+            sys.exit(f"[BLOCKED] Evidence changed: {rel}. Re-run final validation.")
+    ledger = workspace_dir / "staging" / "discard_ledger.jsonl"
+    if (sha256_file(ledger) if ledger.is_file() else None) != report.get("discard_ledger_sha256"):
+        sys.exit("[BLOCKED] Discard ledger changed. Re-run final validation.")
     return report
 
 
@@ -355,11 +368,12 @@ def compile_xlsx(
         "关联资产",
         "替代旧资产",
         "溯源条数",
-        "主溯源出处",
+        "主溯源出处", "时效状态", "有效至（含）", "上次复核", "建议复核日", "负责人",
     ]
     ws_ledger.append(ledger_headers)
     style_header_row(ws_ledger, 1, len(ledger_headers))
     ws_ledger.freeze_panes = "B2"
+    holds = dependency_holds(assets, lock_data)
 
     for r_idx, a in enumerate(assets, start=2):
         evs = a.get("evidence") or []
@@ -368,6 +382,7 @@ def compile_xlsx(
             sid0 = str(evs[0].get("source_id") or "")
             orig0 = src_by_id.get(sid0, {}).get("relative_path", sid0)
             first_src = f"{sid0} ({orig0})"
+        life = lifecycle(a)
         row_vals = [
             str(a.get("asset_id") or ""),
             STATUS_LABELS.get(str(a.get("status") or ""), str(a.get("status") or "")),
@@ -386,7 +401,9 @@ def compile_xlsx(
             ", ".join(str(x) for x in (a.get("related_assets") or [])),
             ", ".join(str(x) for x in (a.get("supersedes") or [])),
             len(evs),
-            first_src,
+            first_src, LABELS["dependency_hold" if a["asset_id"] in holds else life["state"]],
+            life["valid_until"], str(a.get("reviewed_on") or ""),
+            life["review_due"], str(a.get("owner") or ""),
         ]
         ws_ledger.append(row_vals)
         is_zebra = r_idx % 2 == 1
@@ -420,7 +437,7 @@ def compile_xlsx(
         ws_ledger.row_dimensions[r_idx].height = min(max(max_lines * 16, 30), 160)
 
     ws_ledger.auto_filter.ref = f"A1:{get_column_letter(len(ledger_headers))}{max(len(assets) + 1, 2)}"
-    ledger_widths = [18, 12, 18, 22, 10, 12, 10, 32, 38, 48, 34, 13, 22, 20, 18, 18, 10, 28]
+    ledger_widths = [18, 12, 18, 22, 10, 12, 10, 32, 38, 48, 34, 13, 22, 20, 18, 18, 10, 28, 16, 18, 16, 16, 20]
     for i, w in enumerate(ledger_widths, start=1):
         ws_ledger.column_dimensions[get_column_letter(i)].width = w
 
@@ -566,6 +583,7 @@ def compile_markdown(
 ) -> Path:
     vault_dir = workspace_dir / "output" / "markdown_vault"
     assets_root = vault_dir / "assets"
+    holds = dependency_holds(assets, lock_data)
     assets_root.mkdir(parents=True, exist_ok=True)
 
     company_id = str(lock_data.get("company_id") or "company")
@@ -612,6 +630,8 @@ def compile_markdown(
             f"| **原语类型** | `{a.get('type')}` | **业务域** | `{a.get('domain')}` |",
             f"| **状态** | **{STATUS_LABELS.get(str(a.get('status')), str(a.get('status')))}** (`{a.get('status')}`) | **价值等级** | `Tier {a.get('value_tier')}` |",
             f"| **密级** | `{a.get('confidentiality')}` | **置信度** | `{a.get('confidence')}` |",
+            f"| **时效状态** | {LABELS['dependency_hold' if aid in holds else lifecycle(a)['state']]} | **有效至（含）** | {a.get('valid_until') or '未设置'} |",
+            f"| **负责人** | {a.get('owner') or '未指定'} | **建议复核日** | {lifecycle(a)['review_due']} |",
             f"| **生效日期** | `{a.get('valid_from')}` | **实体** | {', '.join(f'`{e}`' for e in (a.get('entities') or [])) or '无'} |",
             f"| **关联资产** | {fmt_links(a.get('related_assets') or [])} | **替代旧资产** | {fmt_links(a.get('supersedes') or [])} |",
         ]
@@ -802,29 +822,51 @@ CONF_RANK = {
 }
 
 
+def _effective_level(requested: str, lock: Dict[str, Any]) -> str:
+    ceiling = (lock.get("dlp_hard_rules") or {}).get("max_public_level", requested)
+    if requested not in CONF_RANK or ceiling not in CONF_RANK:
+        raise ValueError("Invalid confidentiality ceiling")
+    return min((requested, ceiling), key=CONF_RANK.__getitem__)
+
+
 def _filter_publishable_assets(
-    assets: List[Dict[str, Any]],
-    max_confidentiality: str = "L2_INTERNAL",
-    domain_filter: str = "",
+    assets: List[Dict[str, Any]], lock: Dict[str, Any], max_confidentiality: str,
+    domain_filter: str, pending_topics: List[str] | None = None,
 ) -> Tuple[List[Dict[str, Any]], Dict[str, int]]:
-    """Filter strictly to active, within-confidentiality assets for RAG / Business Skill export."""
-    max_rank = CONF_RANK.get(max_confidentiality, 2)
-    kept: List[Dict[str, Any]] = []
-    skipped = {"deprecated": 0, "conflicted": 0, "draft": 0, "over_confidentiality": 0, "other_domain": 0}
+    """Apply the same publishing policy to RAG, manuals and pending topic labels."""
+    max_rank = CONF_RANK[_effective_level(max_confidentiality, lock)]
+    holds = dependency_holds(assets, lock)
+    min_tier = (lock.get("value_gate") or {}).get("min_tier_to_publish", "A")
+    if min_tier not in ("A", "S"):
+        raise ValueError("Invalid min_tier_to_publish")
+    kept = []
+    skipped = {"deprecated": 0, "conflicted": 0, "draft": 0, "over_confidentiality": 0,
+               "below_tier": 0, "other_domain": 0}
     for a in assets:
-        st = str(a.get("status") or "")
-        if st != "active":
-            skipped[st] = skipped.get(st, 0) + 1
-            continue
-        if domain_filter and str(a.get("domain") or "") != domain_filter:
+        if domain_filter and a["domain"] != domain_filter:
             skipped["other_domain"] += 1
-            continue
-        cr = CONF_RANK.get(str(a.get("confidentiality") or "L2_INTERNAL"), 2)
-        if cr > max_rank:
+        elif CONF_RANK[a["confidentiality"]] > max_rank:
             skipped["over_confidentiality"] += 1
-            continue
-        kept.append(a)
-    return kept, skipped
+        elif a["value_tier"] not in (min_tier, "S"):
+            skipped["below_tier"] += 1
+        elif a["asset_id"] in holds:
+            skipped["dependency_hold"] = skipped.get("dependency_hold", 0) + 1
+        elif (state := publication_state(a, lock)) != "current":
+            skipped[state] = skipped.get(state, 0) + 1
+            if state == "conflicted" and pending_topics is not None:
+                pending_topics.extend(str(t) for t in a.get("tags") or [])
+        else:
+            kept.append(a)
+    # Include the effective deadline so an installed Skill can retire a card without recompiling.
+    strict = (lock.get("value_gate") or {}).get("block_overdue", False)
+    result = []
+    for card in kept:
+        life = lifecycle(card)
+        end = life["valid_until"]
+        if strict:
+            end = min(end or life["review_due"], life["review_due"])
+        result.append({**card, "_publish_until": end, "_review_due": life["review_due"]})
+    return result, skipped
 
 
 def compile_rag_jsonl(
@@ -844,7 +886,8 @@ def compile_rag_jsonl(
 
     src_by_id = {s["source_id"]: s for s in manifest.get("sources", [])}
     gate_sig = sha256_file(workspace_dir / "validation" / "asset_gate_report.json")[:16]
-    kept, skipped = _filter_publishable_assets(assets, max_confidentiality=max_confidentiality, domain_filter=domain_filter)
+    kept, skipped = _filter_publishable_assets(assets, lock_data, max_confidentiality, domain_filter)
+    published_ids = {a["asset_id"] for a in kept}
 
     lines: List[str] = []
     for a in kept:
@@ -874,10 +917,13 @@ def compile_rag_jsonl(
                 "confidentiality": str(a.get("confidentiality") or ""),
                 "confidence": str(a.get("confidence") or ""),
                 "valid_from": str(a.get("valid_from") or ""),
+                "valid_until": str(a.get("valid_until") or ""),
+                "publish_until": a["_publish_until"],
+                "review_due": a["_review_due"],
                 "status": "active",
                 "tags": list(a.get("tags") or []),
                 "entities": list(a.get("entities") or []),
-                "related_assets": list(a.get("related_assets") or []),
+                "related_assets": [aid for aid in a.get("related_assets") or [] if aid in published_ids],
                 "evidence_sources": ev_sources,
                 "evidence_files": ev_files,
                 "gate_sha256": gate_sig,
@@ -885,7 +931,10 @@ def compile_rag_jsonl(
         }
         lines.append(json.dumps(chunk, ensure_ascii=False))
 
-    out_path.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+    with tempfile.TemporaryDirectory(dir=workspace_dir) as tmp:
+        draft = Path(tmp) / out_path.name
+        draft.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+        draft.replace(out_path)
     return out_path, len(kept), skipped
 
 
@@ -896,6 +945,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+from datetime import datetime, timezone
 import re
 import sys
 from collections import Counter
@@ -925,14 +975,23 @@ def main() -> None:
     args = parser.parse_args()
 
     idx_path = Path(__file__).resolve().parent.parent / "references" / "knowledge_index.json"
+    pending = json.loads(idx_path.with_name("pending_topics.json").read_text(encoding="utf-8"))
+    query = args.query.casefold()
+    words = set(tokenize(query))
+    if any(t in words if t.isascii() else t in query for t in pending):
+        print("[PENDING] 该口径待裁决，请联系业务负责人在审核台确认，暂不可据此承诺。")
+        return
     docs: List[Dict[str, Any]] = json.loads(idx_path.read_text(encoding="utf-8"))
+    today = datetime.now(timezone.utc).date().isoformat()
+    docs = [d for d in docs if d["valid_from"] <= today and
+            (not d["publish_until"] or today <= d["publish_until"])]
     if args.type:
         docs = [d for d in docs if d.get("type", "").upper() == args.type.upper()]
     if not docs:
         print("[EMPTY] No matching company assets found.")
         return
 
-    q_toks = set(tokenize(args.query))
+    q_toks = words
     doc_toks = [tokenize(f"{d['title']} {d['title']} {d['summary']} {' '.join(d.get('tags', []))} {d['text']}") for d in docs]
     n = len(docs)
     avgdl = sum(len(t) for t in doc_toks) / max(n, 1)
@@ -944,6 +1003,8 @@ def main() -> None:
     scored = []
     for d, toks in zip(docs, doc_toks):
         tf = Counter(toks)
+        if not any(len(w) >= 2 and w in tf for w in q_toks):
+            continue
         dl = len(toks) or 1
         s = 0.0
         for w in q_toks:
@@ -956,6 +1017,8 @@ def main() -> None:
             scored.append((s, d))
 
     scored.sort(key=lambda x: x[0], reverse=True)
+    if not scored:
+        print("[EMPTY] 未找到生效口径，请向业务负责人核实。")
     for score, d in scored[: args.top_k]:
         print(f"[{d['asset_id']} | {d['type']} | {d['domain']}] (score={score:.2f}) {d['title']}")
         print(f"  结论: {d['summary']}")
@@ -982,10 +1045,40 @@ def compile_business_skill(
     gate_sig = sha256_file(workspace_dir / "validation" / "asset_gate_report.json")[:16]
     src_by_id = {s["source_id"]: s for s in manifest.get("sources", [])}
 
-    kept, skipped = _filter_publishable_assets(assets, max_confidentiality=max_confidentiality, domain_filter=domain_filter)
+    max_confidentiality = _effective_level(max_confidentiality, lock_data)
+    pending_topics: List[str] = []
+    kept, skipped = _filter_publishable_assets(assets, lock_data, max_confidentiality, domain_filter, pending_topics)
     suffix = f"-{safe_filename(domain_filter.replace('/', '-'))}" if domain_filter else ""
     skill_slug = f"{company_id}{suffix}-playbook-skill"
     skill_root = workspace_dir / "output" / "business_skills" / skill_slug
+    skill_root.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=workspace_dir) as tmp:
+        draft = Path(tmp) / skill_slug
+        _write_skill(draft, company_id, company_name, gate_sig, src_by_id, kept, pending_topics, max_confidentiality)
+        refs = draft / "references"
+        entries = json.loads((refs / "knowledge_index.json").read_text(encoding="utf-8"))
+        if ({e["asset_id"] for e in entries} != {a["asset_id"] for a in kept}
+                or {e["ref_file"] for e in entries} != {p.name for p in refs.glob("*.md")}):
+            raise ValueError("Skill index and published manuals disagree")
+        # Preserve any local additions outside the delivery tree.
+        previous = None
+        if skill_root.exists():
+            previous = workspace_dir / "staging" / "previous_packages" / uuid.uuid4().hex / skill_slug
+            previous.parent.mkdir(parents=True)
+            skill_root.rename(previous)
+        try:
+            draft.rename(skill_root)
+        except OSError:
+            if previous is not None:
+                previous.rename(skill_root)
+            raise
+    return skill_root, len(kept), skipped
+
+
+def _write_skill(skill_root: Path, company_id: str, company_name: str, gate_sig: str,
+                 src_by_id: Dict[str, Any], kept: List[Dict[str, Any]], pending_topics: List[str],
+                 max_confidentiality: str) -> None:
+    skill_slug = skill_root.name
     refs_dir = skill_root / "references"
     scripts_dir = skill_root / "scripts"
     refs_dir.mkdir(parents=True, exist_ok=True)
@@ -1005,6 +1098,8 @@ def compile_business_skill(
     for dom in sorted(by_domain.keys()):
         dom_assets = by_domain[dom]
         ref_fname = f"{safe_filename(dom.replace('/', '__'))}.md"
+        if (refs_dir / ref_fname).exists():
+            raise ValueError(f"Domain filename collision: {dom}")
         t_counts = Counter(str(a.get("type") or "") for a in dom_assets)
         t_desc = ", ".join(f"{k}×{v}" for k, v in sorted(t_counts.items()))
         domain_menu_rows.append(f"| `{dom}` | {len(dom_assets)} ({t_desc}) | [`references/{ref_fname}`](references/{ref_fname}) |")
@@ -1026,6 +1121,7 @@ def compile_business_skill(
                 f"## [{aid}] {a.get('title', '')}",
                 "",
                 f"- **类型**：`{a.get('type')}` | **等级**：`Tier {a.get('value_tier')}` | **生效日期**：`{a.get('valid_from')}` | **置信度**：`{a.get('confidence')}`",
+                f"- **可引用至（含）** {a['_publish_until'] or '未设置'} · **建议复核日** {a['_review_due']}",
                 f"- **一句话结论**：{a.get('summary', '')}",
                 "",
                 "### 执行指引 / 核心内容",
@@ -1054,6 +1150,9 @@ def compile_business_skill(
                     "tags": list(a.get("tags") or []),
                     "text": f"{a.get('_core_content', '')}\n{a.get('_boundary_notes', '')}",
                     "ref_file": ref_fname,
+                    "valid_from": str(a["valid_from"]),
+                    "publish_until": a["_publish_until"],
+                    "review_due": a["_review_due"],
                 }
             )
         (refs_dir / ref_fname).write_text("\n".join(ref_lines), encoding="utf-8")
@@ -1093,20 +1192,21 @@ def compile_business_skill(
         '   python "${SKILL_DIR}/scripts/search_knowledge.py" --query "<你的业务问题关键词>"',
         '   ```',
         "3. 引用任何规范、口径或红线时，务必附带其 `[ASSET_ID]`，严禁超出已验真经验之外自行编造数字或承诺。",
+        "4. 引用前必须运行检索，过期条目不得使用。遇到 [PENDING] 或 [EMPTY] 时暂停承诺，提示业务负责人复核。",
         "",
         "## 必守红线与核心决策（Top Pitfalls & Decisions）",
         "",
     ]
     if redlines:
         for r in redlines[:10]:
-            skill_lines.append(f"- **`[{r['asset_id']}]` ({r['type']})**：{r['summary']}")
+            skill_lines.append(f"- **`[{r['asset_id']}]` ({r['type']})**（可引用至 {r['_publish_until'] or '未设置'}） {r['summary']}")
     else:
         skill_lines.append("- _(暂无 S 级踩坑/决策红线)_")
 
     if sop_playbooks:
         skill_lines += ["", "## 标准操作流程与实战打法速查（SOP & Playbooks）", ""]
         for sp in sop_playbooks[:10]:
-            skill_lines.append(f"- **`[{sp['asset_id']}]` ({sp['type']})**：{sp['summary']}")
+            skill_lines.append(f"- **`[{sp['asset_id']}]` ({sp['type']})**（可引用至 {sp['_publish_until'] or '未设置'}） {sp['summary']}")
 
     skill_lines += [
         "",
@@ -1117,7 +1217,12 @@ def compile_business_skill(
     ] + domain_menu_rows + [""]
 
     (skill_root / "SKILL.md").write_text("\n".join(skill_lines), encoding="utf-8")
-    return skill_root, len(kept), skipped
+    # No pending claims, numbers, asset IDs or evidence in the published topic list.
+    active_text = "\n".join([*all_tags, *(a["title"] + " " + a["summary"] for a in kept)]).casefold()
+    topics = sorted({t.strip().casefold() for t in pending_topics
+                     if 2 <= len(t.strip()) <= 48 and t.strip().casefold() not in active_text
+                     and not re.search(r"\d", t)})
+    (refs_dir / "pending_topics.json").write_text(json.dumps(topics, ensure_ascii=False), encoding="utf-8")
 
 
 def main() -> None:
@@ -1141,12 +1246,15 @@ def main() -> None:
     parser.add_argument("--domain", default="", help="Optional domain slug filter for rag-jsonl / business-skill")
     args = parser.parse_args()
 
-    workspace_dir = Path(args.workspace)
+    compile_workspace(Path(args.workspace), args.format, args.max_confidentiality, args.domain)
+
+
+def compile_workspace(workspace_dir: Path, target_format=None, max_confidentiality="L2_INTERNAL", domain=""):
     gate_report = verify_sha256_gate(workspace_dir)
 
     lock_path = workspace_dir / "asset_lock.yaml"
     lock_data = load_yaml_file(lock_path) if lock_path.exists() else {}
-    target_format = args.format or str(lock_data.get("delivery_format") or "both").lower()
+    target_format = target_format or str(lock_data.get("delivery_format") or "both").lower()
     if target_format not in ("xlsx", "markdown", "both", "rag-jsonl", "business-skill", "all"):
         target_format = "both"
 
@@ -1171,8 +1279,8 @@ def main() -> None:
             manifest,
             gate_report,
             lock_data,
-            max_confidentiality=args.max_confidentiality,
-            domain_filter=args.domain,
+            max_confidentiality=max_confidentiality,
+            domain_filter=domain,
         )
         print(f"  -> RAG JSONL compiled:       {rag_path} (chunks={rag_cnt}, filtered={rag_skip})")
     if target_format in ("business-skill", "all"):
@@ -1182,8 +1290,8 @@ def main() -> None:
             manifest,
             gate_report,
             lock_data,
-            max_confidentiality=args.max_confidentiality,
-            domain_filter=args.domain,
+            max_confidentiality=max_confidentiality,
+            domain_filter=domain,
         )
         print(f"  -> Business Skill compiled:  {sk_dir / 'SKILL.md'} (assets={sk_cnt}, filtered={sk_skip})")
 

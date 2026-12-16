@@ -10,6 +10,8 @@ env/
 
 # Runtime secrets & local SQLite state (never commit reversible pseudonym maps!)
 .secrets/
+.vault/
+**/staging/previous_packages/
 *.sqlite
 *.sqlite3
 
@@ -24,3 +26,7 @@ desktop.ini
 .idea/
 .vscode/
 /corp-asset-forge.zip
+
+# Only publish assets from the repository-level docs directory.
+/docs/*
+!/docs/assets/

@@ -245,7 +245,9 @@ def apply_plan_approval(workspace_dir: Path, payload: Dict[str, Any]) -> Dict[st
         json.dumps(approval_doc, ensure_ascii=False, indent=2), encoding="utf-8"
     )
 
-    # Also write/update canonical asset_lock.yaml bound to approval_sha256
+    # Keep the existing publication constraints when updating unrelated choices.
+    old_path = workspace_dir / "asset_lock.yaml"
+    prior_lock = load_yaml_file(old_path) if old_path.exists() else {}
     lock_doc = {
         "lock_schema": "asset-lock/v1",
         "run_id": run_id,
@@ -256,6 +258,7 @@ def apply_plan_approval(workspace_dir: Path, payload: Dict[str, Any]) -> Dict[st
         "approval_sha256": approval_doc["approval_sha256"],
         "domains_allowed": domains,
         "value_gate": {
+            "block_overdue": (prior_lock.get("value_gate") or {}).get("block_overdue", False),
             "min_tier_to_publish": min_tier,
             "require_verbatim_evidence": True,
         },
@@ -266,7 +269,7 @@ def apply_plan_approval(workspace_dir: Path, payload: Dict[str, Any]) -> Dict[st
         "dlp_hard_rules": {
             "dlp_mode": dlp_mode,
             "use_sanitized_sources": block_pii,
-            "max_public_level": "L2_INTERNAL",
+            "max_public_level": (prior_lock.get("dlp_hard_rules") or {}).get("max_public_level", "L2_INTERNAL"),
             "block_unmasked_pii": block_pii,
             "mask_customer_names": mask_customers,
             "forbidden": forbidden_lines,

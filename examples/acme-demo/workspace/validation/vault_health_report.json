@@ -1,7 +1,7 @@
 {
   "schema": "vault-health-report/v1",
-  "as_of_date": "2026-12-15",
-  "generated_at_utc": "2026-12-15T05:40:29Z",
+  "as_of_date": "2026-12-16",
+  "generated_at_utc": "2026-12-16T02:36:45Z",
   "summary": {
     "total_assets": 11,
     "by_status": {
@@ -9,12 +9,17 @@
       "conflicted": 2
     },
     "freshness_rate_pct": 100.0,
+    "held_count": 0,
+    "expiring_30_days_count": 0,
     "stale_review_due_count": 0,
     "unresolved_conflicts_count": 2,
     "orphan_assets_count": 0,
     "l3_confidential_count": 1,
     "skill_ready_domains_count": 1
   },
+  "held_assets": [],
+  "dependency_holds": {},
+  "expiring_assets": [],
   "stale_assets": [],
   "conflicted_assets": [
     {
@@ -24,7 +29,7 @@
       "conflicts_with": [
         "FACT-2026-0002"
       ],
-      "age_days": 105
+      "age_days": 106
     },
     {
       "asset_id": "FACT-2026-0002",
@@ -33,7 +38,7 @@
       "conflicts_with": [
         "FACT-2026-0001"
       ],
-      "age_days": 96
+      "age_days": 97
     }
   ],
   "orphan_assets": [],

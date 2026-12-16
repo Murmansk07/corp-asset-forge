@@ -11,6 +11,7 @@ from typing import Any, Dict, List, Optional
 from common import (
     dump_yaml_frontmatter,
     ensure_utf8_stdio,
+    load_pymupdf,
     parse_frontmatter,
     read_text_auto,
     sha256_file,
@@ -25,7 +26,7 @@ def render_ocr_pages(
     max_pages: int = 30,
 ) -> Dict[str, Any]:
     try:
-        import fitz  # type: ignore
+        fitz = load_pymupdf()
     except ImportError as exc:
         raise SystemExit("[ERROR] pymupdf (fitz) is required to render PDF pages. Install: pip install pymupdf") from exc
 

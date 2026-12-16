@@ -7,7 +7,7 @@
     "url": "https://github.com/Murmansk07"
   },
   "metadata": {
-    "description": "Industrial Agent Skill that turns messy local company files into verified Excel/Markdown/RAG & executable SKILL.md — offline-first, zero hallucination.",
+    "description": "Offline-first enterprise knowledge curation with source verification, conflict review and Excel, Markdown, RAG and Skill exports.",
     "version": "2.0.0"
   },
   "plugins": [

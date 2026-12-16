@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from claim_checks import needs_review
 from common import (
     dump_yaml_frontmatter,
     ensure_utf8_stdio,
@@ -307,6 +308,9 @@ def sync_from_xlsx(
                 raw_st = str(row["状态"]).strip()
                 mapped_st = STATUS_REVERSE.get(raw_st)
                 if mapped_st and mapped_st != str(meta.get("status")):
+                    if meta.get("status") == "conflicted":
+                        errors.append(f"[REVIEW_REQUIRED] {aid} 请通过冲突待裁决表统一处理双方状态。")
+                        continue
                     old_st = str(meta.get("status"))
                     meta["status"] = mapped_st
                     if mapped_st != "conflicted":
@@ -343,6 +347,12 @@ def sync_from_xlsx(
                 new_sum = str(row["一句话核心结论"]).strip()
                 old_sum = str(meta.get("summary") or "").strip()
                 if new_sum and new_sum != old_sum:
+                    if needs_review(old_sum, new_sum):
+                        errors.append(
+                            f"[REVIEW_REQUIRED] {aid} 的数字、单位或适用条件发生变化。"
+                            "请先复核依据，在资产卡中同步修订引文、正文与结论，再执行终检。"
+                        )
+                        continue
                     meta["summary"] = new_sum
                     modified_ids.add(aid)
                     changes.append(
