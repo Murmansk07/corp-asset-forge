@@ -203,9 +203,11 @@ class VaultTests(unittest.TestCase):
         self.execute("preview", fmt="rag-jsonl")
         stamp = update.current_stamp(self.ws)
         real_rename = Path.rename
+        # Match run()'s resolved workspace even when Windows TEMP uses an 8.3 alias.
+        output = self.ws.resolve() / "output"
 
         def rename(src, dest):
-            if dest == self.ws / "output" and src.parent.name == "build":
+            if dest == output and src.parent.name == "build":
                 raise PermissionError("locked")
             return real_rename(src, dest)
 
